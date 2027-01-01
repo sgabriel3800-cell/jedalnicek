@@ -23,6 +23,10 @@ const parts = s => { const [y, m, d] = s.split('-').map(Number); return [y, m - 
 /* ---------- calories ---------- */
 export const ACT = [[1.4, 'Väčšinou sedím'], [1.6, 'Dosť chodím alebo 2–3× týždenne cvičím'], [1.8, 'Fyzická práca alebo šport skoro denne']];
 export const GOAL = [[1, 'Udržať váhu'], [0.85, 'Pomaly schudnúť (−15 %)']];
+// Breastfeeding, kcal a day on top: EFSA +500 for the first 6 months of full breastfeeding, CDC 330 to 400 and FAO about 460 when the child eats other food too;
+// once or twice a day is an estimate from the amount of milk.
+export const MILK = [[0, 'Nie'], [200, '1 až 2× denne (+200 kcal)'], [400, 'Viackrát denne (+400 kcal)'], [500, 'Len mliekom, do 6 mesiacov (+500 kcal)']];
+const MILK_MIN = 1800; // not less than this while breastfeeding, even when losing weight
 // Under 3 years: average daily need, the child eats as much as it wants.
 export const KID = [['1', '1 až 2 roky', 900], ['2', '2 až 3 roky', 1100]];
 
@@ -31,8 +35,8 @@ export const ready = p => p.custom > 0 || (p.kg > 0 && p.cm > 0 && p.age > 0);
 export function target(p) {
   if (p.sex === 'd') return (KID.find(k => k[0] === String(p.age)) || KID[1])[2];
   if (p.custom > 0) return Math.round(p.custom);
-  const b = bmr(p);
-  return Math.round(Math.max(b, b * (p.act || 1.4) * (p.goal || 1)) / 10) * 10; // never below what the body needs at rest
+  const b = bmr(p), milk = p.sex === 'f' && p.milk > 0 ? p.milk : 0;
+  return Math.round(Math.max(b, b * (p.act || 1.4) * (p.goal || 1) + milk, milk && MILK_MIN) / 10) * 10; // never below what the body needs at rest
 }
 
 /* ---------- portions ---------- */

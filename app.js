@@ -4,7 +4,7 @@ import { RECIPES } from './recipes.js';
 import * as P from './plan.js';
 
 // Shown in Nastavenia; keep equal to the number in sw.js VERSION.
-const BUILD = 3;
+const BUILD = 4;
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -29,11 +29,13 @@ let recs = RECIPES, recBy = new Map(RECIPES.map(r => [r.id, r]));
 const SID = new Set(P.SLOTS.map(s => s.id)), DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 const first = () => [
-  { name: 'Žena', sex: 'f', kg: '', cm: '', age: '', act: 1.4, goal: 1 },
+  { name: 'Žena', sex: 'f', kg: '', cm: '', age: '', act: 1.4, goal: 1, milk: 400 },
   { name: 'Muž', sex: 'm', kg: '', cm: '', age: '', act: 1.4, goal: 1 },
   { name: 'Dieťa', sex: 'd', age: '2' }];
 const isSet = () => !!S.set && Array.isArray(S.set.people) && S.set.people.length === 3 && S.set.people.slice(0, 2).every(P.ready);
-const people = () => S.set.people.map(p => ({ name: p.name, sex: p.sex, kcal: P.target(p) }));
+// Settings saved before the question about breastfeeding existed count it until someone answers.
+const saved = () => S.set.people.map(p => p.sex === 'f' && p.milk == null ? { ...p, milk: 400 } : p);
+const people = () => saved().map(p => ({ name: p.name, sex: p.sex, kcal: P.target(p) }));
 const exclude = () => (S.set && S.set.exclude) || [], banned = () => (S.set && S.set.banned) || [];
 const foodStock = () => S.stock; // other things at home have ids no recipe uses
 
@@ -415,14 +417,15 @@ $('#odel').onclick = () => {
 /* ---------- Nastavenia ---------- */
 function fillPeople() {
   if ($('#pform').contains(document.activeElement) && /^(INPUT|SELECT)$/.test(document.activeElement.tagName)) return; // someone is typing
-  const pp = S.set && Array.isArray(S.set.people) && S.set.people.length === 3 ? S.set.people : first();
+  const pp = S.set && Array.isArray(S.set.people) && S.set.people.length === 3 ? saved() : first();
   const opt = (l, v) => l.map(([x, t]) => `<option value="${x}" ${String(x) === String(v) ? 'selected' : ''}>${t}</option>`).join('');
   const num = (i, k, t, v, min, max) => `<label class="field">${t}<input class="in" type="number" inputmode="decimal" step="any" min="${min}" max="${max}" data-i="${i}" data-k="${k}" value="${esc(v ?? '')}"></label>`;
   $('#pfields').innerHTML = pp.map((p, i) => `<div class="per"><label class="field">Meno<input class="in" maxlength="20" data-i="${i}" data-k="name" value="${esc(p.name)}"></label>${p.sex === 'd'
     ? `<label class="field">Vek<select class="in" data-i="${i}" data-k="age">${opt(P.KID, p.age)}</select></label>`
     : `<div class="three">${num(i, 'kg', 'Váha (kg)', p.kg, 35, 250)}${num(i, 'cm', 'Výška (cm)', p.cm, 120, 220)}${num(i, 'age', 'Vek', p.age, 18, 100)}</div>
       <label class="field">Pohyb<select class="in" data-i="${i}" data-k="act">${opt(P.ACT, p.act)}</select></label>
-      <label class="field">Cieľ<select class="in" data-i="${i}" data-k="goal">${opt(P.GOAL, p.goal)}</select></label>
+      <label class="field">Cieľ<select class="in" data-i="${i}" data-k="goal">${opt(P.GOAL, p.goal)}</select></label>${p.sex === 'f' ? `
+      <label class="field">Dojčenie<select class="in" data-i="${i}" data-k="milk">${opt(P.MILK, p.milk || 0)}</select></label>` : ''}
       ${num(i, 'custom', 'Vlastný denný cieľ v kcal (nepovinné)', p.custom || '', 1000, 6000)}`}<p class="kc" data-kc="${i}"></p></div>`).join('');
   showKcal();
 }
@@ -431,7 +434,7 @@ function readPeople() {
   for (const el of $$('#pfields [data-k]')) { const k = el.dataset.k, v = el.value.trim(); pp[el.dataset.i][k] = k === 'name' || (k === 'age' && el.tagName === 'SELECT') ? v : v === '' ? '' : +v; }
   return pp.map((p, i) => { const r = { ...p, name: p.name || first()[i].name }; if (!r.custom) delete r.custom; return r; });
 }
-function showKcal() { readPeople().forEach((p, i) => { $(`[data-kc="${i}"]`).textContent = p.sex === 'd' || P.ready(p) ? `${n0(P.target(p))} kcal denne` : 'Doplň váhu, výšku a vek'; }); }
+function showKcal() { readPeople().forEach((p, i) => { $(`[data-kc="${i}"]`).textContent = p.sex === 'd' || P.ready(p) ? `${n0(P.target(p))} kcal denne${!(p.milk > 0) ? '' : p.custom ? '. Vlastný cieľ sa nemení, dojčenie musí byť už v ňom.' : ', dojčenie je zarátané'}` : 'Doplň váhu, výšku a vek'; }); }
 $('#pform').addEventListener('input', showKcal);
 $('#pform').addEventListener('submit', e => {
   e.preventDefault(); const pp = readPeople(), bad = pp.slice(0, 2).findIndex(p => !P.ready(p));

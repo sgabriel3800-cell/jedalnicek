@@ -55,6 +55,12 @@ test('targets', () => {
   assert.equal(people[0].kcal, 2010); assert.equal(people[1].kcal, 2610); assert.equal(people[2].kcal, 1100);
   assert.ok(P.target({ sex: 'f', kg: 50, cm: 150, age: 60, act: 1.4, goal: 0.5 }) >= P.bmr({ sex: 'f', kg: 50, cm: 150, age: 60 }) - 5);
   assert.equal(P.target({ sex: 'f', custom: 1800 }), 1800);
+  const f = { sex: 'f', kg: 70, cm: 168, age: 30, act: 1.4, goal: 1 };
+  for (const [kcal] of P.MILK) assert.equal(P.target({ ...f, milk: kcal }), 2010 + kcal);
+  assert.equal(P.target({ ...f, goal: 0.85, milk: 400 }), 2110);
+  assert.equal(P.target({ ...f, kg: 50, cm: 155, goal: 0.85, milk: 200 }), 1800); // never too little while breastfeeding
+  assert.equal(P.target({ ...f, sex: 'm', milk: 400 }), P.target({ ...f, sex: 'm' }));
+  assert.equal(P.target({ sex: 'f', custom: 2300, milk: 400 }), 2300);
 });
 
 test('every day has all meals, each cooked for 2 or 3 days, and fits the calories', () => {
@@ -70,6 +76,20 @@ test('every day has all meals, each cooked for 2 or 3 days, and fits the calorie
       people.forEach((p, i) => assert.ok(Math.abs(sum[i] / p.kcal - 1) < 0.06, `${d} ${p.name} ${sum[i]}`));
       assert.ok(prot[0] >= 65 && prot[1] >= 85, `${d} protein ${prot}`);
     }
+  }
+});
+
+test('breastfeeding: days still fit, only the portion of the one who breastfeeds grows', () => {
+  const more = people.map((p, i) => i ? p : { ...p, milk: 500, kcal: P.target({ ...p, milk: 500 }) });
+  const { set } = gen({ people: more, tries: 20 });
+  for (const d of days(from, 7)) {
+    const a = [0, 0, 0], b = [0, 0, 0];
+    for (const { id } of P.SLOTS) {
+      const x = P.batchAt(set, d, id), r = byId.get(x.r);
+      P.scale(r, id, x.days, more).per.forEach((p, i) => { a[i] += p.kcal; }); P.scale(r, id, x.days, people).per.forEach((p, i) => { b[i] += p.kcal; });
+    }
+    more.forEach((p, i) => assert.ok(Math.abs(a[i] / p.kcal - 1) < 0.06, `${d} ${p.name} ${a[i]}`));
+    assert.ok(a[0] - b[0] > 380 && Math.abs(a[1] - b[1]) < 130 && Math.abs(a[2] - b[2]) < 60, `${d} ${a} ${b}`);
   }
 });
 
