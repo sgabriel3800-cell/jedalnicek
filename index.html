@@ -131,6 +131,8 @@
 
 <dialog id="sdlg" class="sheet" aria-labelledby="sname">
   <div class="shead"><h2 id="sname"></h2><button class="x" data-act="close" aria-label="Zavrieť"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="seg" id="sdays" role="radiogroup" aria-label="Na koľko dní"><input type="radio" name="sd" id="sd1" checked><label for="sd1">Len na dnes</label><input type="radio" name="sd" id="sd2"><label for="sd2">Aj na zajtra</label></div>
+  <div class="seg" id="stime" role="radiogroup" aria-label="Ako dlho sa varí"><input type="radio" name="st" id="st0"><label for="st0">Do 30 minút</label><input type="radio" name="st" id="st1" checked><label for="st1">Všetky</label></div>
   <input class="in" id="sq" type="search" placeholder="Hľadať" aria-label="Hľadať recept">
   <div id="slist"></div>
 </dialog>

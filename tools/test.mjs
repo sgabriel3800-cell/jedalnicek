@@ -28,7 +28,7 @@ test('recipes are complete', () => {
   assert.equal(byId.size, RECIPES.length);
   for (const r of RECIPES) {
     for (const [f, g] of r.ing) assert.ok(FOODS.has(f) && g > 0, `${r.id}: ${f}`);
-    assert.ok(r.keep === 2 || r.keep === 3, r.id);
+    assert.ok(r.keep === 2 || r.keep === 3 || (r.keep === 1 && r.slots === 'V' && r.total <= P.QUICK), r.id);
     assert.ok(r.steps.length >= 2 && r.store && r.kid && r.total >= r.act, r.id);
     const k = P.nutr(r.ing).kcal / 4, [lo, hi] = /[OV]/.test(r.slots) ? [420, 760] : r.slots === 'R' ? [380, 580] : [150, 270];
     assert.ok(k >= lo && k <= hi, `${r.id}: ${k}`);
@@ -127,6 +127,31 @@ test('food at home is used', () => {
   for (let s = 1; s <= 10; s++) if (gen({ stock, rnd: seeded(s) }).set.some(b => byId.get(b.r).ing.some(([f]) => f === 'tekvica'))) hits++;
   assert.ok(hits >= 9, `pumpkin used ${hits}× of 10`);
   assert.equal(P.fromStock({ recipes: RECIPES, people, stock })[0].rec.id, 'tekvicova-sosovica');
+});
+
+test('quick dinner: fast, for one day, first what is at home', () => {
+  const b = { id: P.batchId(from, 'V'), slot: 'V', start: from, days: 1, r: '' }, o = { batches: [], recipes: RECIPES, people };
+  const l = P.quick(P.others(b, o));
+  assert.ok(l.length >= 15 && l.every(x => x.rec.total <= 30 && x.rec.slots.includes('V')), String(l.length));
+  assert.ok(l.slice(0, 6).every(x => x.rec.total <= 20) && new Set(l.slice(0, 5).map(x => x.rec.main)).size >= 3, l.slice(0, 6).map(x => x.rec.id).join());
+  const two = P.quick(P.others({ ...b, days: 2 }, o));
+  assert.ok(two.length >= 10 && two.every(x => x.rec.keep >= 2));
+  const has = s => new Map(s.split(' ').map(id => [id, { g: 2000 }])), first = s => P.quick(P.others(b, { ...o, stock: has(s) }))[0];
+  assert.equal(first('vajcia mlieko syr hrasok paradajky maslo chlieb').rec.id, 'omeleta');
+  assert.equal(first('cestoviny passata mozzarella mrkva cesnak olej').rec.id, 'cestoviny-mozzarella');
+  assert.deepEqual(first('ryza vajcia hrasok mrkva cibula olej').cover.missing, []);
+  // A dinner eaten yesterday is not offered first again.
+  const y = { id: 'y', slot: 'V', start: P.addDays(from, -1), days: 1, r: 'omeleta', cooked: true };
+  assert.notEqual(P.quick(P.others(b, { ...o, batches: [y], stock: has('vajcia mlieko syr hrasok paradajky maslo chlieb') }))[0].rec.id, 'omeleta');
+});
+
+test('quick dinner stays when the plan is made from the next day', () => {
+  const q = { id: P.batchId(from, 'V'), slot: 'V', start: from, days: 1, r: 'omeleta', cooked: false };
+  for (let s = 1; s <= 10; s++) {
+    const { set, del } = gen({ from: P.addDays(from, 1), to: P.addDays(from, 7), batches: [q], rnd: seeded(s), tries: 20 });
+    assert.ok(!del.includes(q.id) && !set.some(b => b.start <= from) && P.batchAt(set, P.addDays(from, 1), 'V'));
+    assert.ok(set.every(b => byId.get(b.r).keep >= b.days));
+  }
 });
 
 test('inserting a meal makes room', () => {

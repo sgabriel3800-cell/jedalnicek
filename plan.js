@@ -218,15 +218,22 @@ export function others(b, { batches, recipes, people, stock = new Map(), exclude
   return recipes.filter(r => r.id !== b.r && fits(r, b.slot) && r.keep >= b.days && allowed(r, exclude, banned))
     .map(rec => ({ rec, c: cost(rec, b.slot, b.start, b.days, placed, ctx), cover: ctx.cover(rec, b.slot, b.days) }))
     .sort((x, y) => x.c - y.c)
-    // The same kind of food is spread out, so the first few offer a real choice.
-    .map((x, i, l) => ({ ...x, c: x.c + 12 * l.slice(0, i).filter(y => y.rec.main === x.rec.main).length }))
-    .sort((x, y) => x.c - y.c);
+    .reduce(mix, []).sort(byCost);
 }
+const byCost = (x, y) => (x.c + x.more) - (y.c + y.more);
+// The same kind of food is spread out, so the first few offer a real choice. Takes a list sorted by c.
+const mix = (l, x) => [...l, { ...x, more: 12 * l.filter(y => y.rec.main === x.rec.main).length }];
 
-// What can be cooked from the food at home, for 2 days: the least shopping first.
+// The fast ones from the list of others(): what needs the least time and shopping goes first, sweet meals later.
+export const QUICK = 30;
+export const quick = list => list.filter(x => x.rec.total <= QUICK)
+  .map(x => ({ ...x, c: x.c + x.rec.total * 2 + x.cover.missing.length * 5 + (x.rec.main === 'sladke' ? 30 : 0) }))
+  .sort((x, y) => x.c - y.c).reduce(mix, []).sort(byCost);
+
+// What can be cooked from the food at home, for 2 days if it keeps: the least shopping first.
 export function fromStock({ recipes, people, stock, exclude = [], banned = [] }) {
   return recipes.filter(r => allowed(r, exclude, banned)).map(rec => {
-    const slot = rec.slots[0], cv = cover(scale(rec, slot, 2, people).ing, stock);
+    const slot = rec.slots[0], cv = cover(scale(rec, slot, Math.min(2, rec.keep), people).ing, stock);
     const soon = cv.have.filter(id => stock.get(id).soon).length;
     return { rec, slot, ...cv, rank: cv.part + soon * 0.25 - cv.missing.length * 0.02 };
   }).filter(x => x.have.some(id => id !== 'olej') && x.part >= 0.2).sort((a, b) => b.rank - a.rank);

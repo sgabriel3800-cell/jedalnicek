@@ -1,6 +1,6 @@
 // Recipes written for this app. Amounts are for 4 equal adult portions; the app scales them to each person's calories.
 // r(id, name, slots, main, side, [hands-on min, total min], days it keeps, ingredients, seasoning, steps, storing, for the child)
-// slots: R breakfast, D morning and afternoon snack, O lunch, V dinner.
+// slots: R breakfast, D morning and afternoon snack, O lunch, V dinner. What keeps 1 day is offered only for a single day, as a quick dinner.
 const LIST = [];
 const r = (id, name, slots, main, side, [act, total], keep, ing, spice, steps, store, kid) =>
   LIST.push({
@@ -340,6 +340,78 @@ r('tofu-ryza', 'Tofu so zeleninou a ryžou', 'V', 'strukoviny', 'ryza', [20, 30]
     'Vráť tofu, vlej omáčku a minútu prehrej. Podávaj s ryžou.'],
   'Tofu so zeleninou 2 dni v chladničke. Ryžu po uvarení do hodiny schlaď a zjedz do druhého dňa.',
   'Detskú porciu odober pred pridaním sójovej omáčky. Arašidy sú častý alergén.');
+
+/* ---------- quick dinners ---------- */
+r('omeleta', 'Omeleta so syrom a hráškom', 'V', 'vajcia', 'pecivo', [15, 15], 1,
+  'vajcia 660, mlieko 100, syr 120, hrasok 250, paradajky 300, maslo 25, chlieb 280', 'soľ, čierne korenie, pažítka',
+  ['Hrášok var 3 minúty v troche vody a sceď.',
+    'Vajcia rozšľahaj s mliekom a korením a primiešaj hrášok.',
+    'Na masle peč na miernom ohni pod pokrievkou 6 až 8 minút, kým vajce nie je celé tuhé. Väčšie množstvo rozdeľ na dve panvice.',
+    'Posyp syrom, prelož napoly a podávaj s paradajkami a chlebom.'],
+  'Najlepšia je čerstvá. Zvyšok daj hneď do chladničky a zjedz na druhý deň.', 'Vajce musí byť celkom tuhé. Hrášok roztlač, paradajky nakrájaj nadrobno.');
+r('tortilly-sunka', 'Opekané tortilly so šunkou a syrom', 'V', 'syr', 'pecivo', [15, 15], 1,
+  'tortilla 480, sunka 200, syr 160, paprika 200, uhorka 300, kyslasmotana 100', 'oregano, sladká paprika',
+  ['Syr nastrúhaj, šunku a papriku nakrájaj na malé kúsky.',
+    'Polovicu každej tortilly potri smotanou, posyp syrom, šunkou a paprikou a prelož.',
+    'Opeč na suchej panvici 2 až 3 minúty z každej strany, kým sa syr neroztopí.',
+    'Podávaj s uhorkou.'],
+  'Opeč len toľko, koľko zjete. Nakrájaná náplň vydrží v chladničke do druhého dňa.', 'Nakrájaj na úzke pásiky a syr nechaj trochu vychladnúť.');
+r('chleby-sunka', 'Zapečené chleby so šunkou a syrom', 'V', 'syr', 'pecivo', [10, 20], 1,
+  'chlieb 450, sunka 200, syr 180, paradajky 300, kyslasmotana 100, paprika 200', 'oregano, sladká paprika',
+  ['Rúru predhrej na 200 °C. Paradajky nakrájaj na tenké plátky, syr nastrúhaj.',
+    'Chleby potri smotanou, polož na ne šunku a paradajky a posyp syrom a oreganom.',
+    'Peč 8 minút, kým sa syr neroztopí. Podávaj s paprikou.'],
+  'Zapeč len toľko, koľko zjete, na druhý deň chlieb zmäkne.', 'Odrež tvrdú kôrku a chlieb nakrájaj na malé kúsky.');
+r('ryza-vajce', 'Ryža na panvici s vajcom a zeleninou', 'V', 'vajcia', 'ryza', [20, 25], 1,
+  'ryza 320, vajcia 440, hrasok 250, mrkva 200, cibula 100, olej 35', 'sójová omáčka, čierne korenie',
+  ['Ryžu uvar podľa návodu. Mrkvu nastrúhaj nahrubo, cibuľu nakrájaj nadrobno.',
+    'Na polovici oleja opekaj cibuľu, mrkvu a hrášok 5 minút a odlož na tanier.',
+    'Na zvyšku oleja za stáleho miešania opeč rozšľahané vajcia, kým nie sú celkom tuhé.',
+    'Pridaj ryžu a zeleninu, 2 minúty všetko premiešavaj a dochuť.'],
+  'Uvar len na jedno jedenie. Uvarená ryža nemá stáť v teple, zvyšok daj hneď do chladničky a na druhý deň poriadne prehrej.', 'Porciu odober pred sójovou omáčkou, je veľmi slaná. Hrášok roztlač.');
+r('krupicova', 'Krupicová kaša s banánom a kakaom', 'V', 'sladke', 'ovocie', [10, 10], 1,
+  'mlieko 1600, krupica 220, maslo 40, kakao 20, banan 400', 'škorica',
+  ['Mlieko priveď do varu a za stáleho miešania doň pomaly nasyp krupicu.',
+    'Na miernom ohni miešaj 3 až 4 minúty, kým kaša nezhustne.',
+    'Podávaj s maslom, kakaom a banánom na kolieska.'],
+  'Uvar len na jedno jedenie, po vychladnutí stuhne.', 'Kašu nechaj vychladnúť, banán roztlač vidličkou.');
+r('gnocchi-hrasok', 'Gnocchi so smotanovým syrom a hráškom', 'V', 'syr', 'zemiaky', [10, 15], 2,
+  'gnocchi 1000, cerstvysyr 125, hrasok 300, mlieko 150, parmezan 40, cesnak 5', 'čierne korenie, bazalka',
+  ['Daj variť vodu. Hrášok v nej var 3 minúty, pridaj gnocchi a var, kým nevyplávajú. Sceď.',
+    'Na panvici zohrej mlieko s pretlačeným cesnakom a rozmiešaj v ňom smotanový syr.',
+    'Vmiešaj gnocchi s hráškom, minútu prehrej a posyp parmezánom.'],
+  'V chladničke 2 dni, pri zohrievaní pridaj lyžicu mlieka.', 'Gnocchi sú lepkavé, nakrájaj ich na malé kúsky. Hrášok roztlač.');
+r('kuskus-cicer', 'Kuskusový šalát s cícerom a balkánskym syrom', 'V', 'strukoviny', 'kuskus', [15, 15], 2,
+  'kuskus 280, cicer 480, feta 120, uhorka 300, paradajky 300, olej 25, citron 50', 'petržlenová vňať, čierne korenie, sladká paprika',
+  ['Kuskus zalej vriacou vodou podľa návodu, prikry a nechaj 5 minút stáť.',
+    'Uhorku a paradajky nakrájaj na kocky, cícer prepláchni.',
+    'Kuskus prehrab vidličkou, pridaj olej, šťavu z citróna, cícer a zeleninu a posyp rozdrobeným syrom.'],
+  'V chladničke 2 dni, dobrý je aj studený.', 'Cícer roztlač, paradajky nakrájaj nadrobno. Syr je slaný, dieťaťu daj len trochu.');
+r('cestoviny-mozzarella', 'Cestoviny s paradajkovou omáčkou a mozzarellou', 'OV', 'syr', 'cestoviny', [10, 20], 3,
+  'cestoviny 360, passata 700, mozzarella 250, mrkva 150, cesnak 10, olej 20', 'soľ, oregano, bazalka',
+  ['Cestoviny uvar podľa návodu. Mrkvu nastrúhaj najemno.',
+    'Na oleji 2 minúty opekaj mrkvu s cesnakom, prilej passatu, okoreň a 10 minút povar.',
+    'Omáčku zmiešaj s cestovinami a podávaj s mozzarellou na kúsky.'],
+  'Omáčka aj cestoviny 3 dni v chladničke, mozzarellu pridaj až na tanier.', 'Omáčku osoľ až po odobratí porcie, mozzarellu natrhaj na malé kúsky.');
+r('kura-hrasok', 'Kuracie kúsky na smotane s hráškom a cestovinou', 'OV', 'hydina', 'cestoviny', [20, 20], 3,
+  'kurprsia 500, cestoviny 320, smotana 200, hrasok 250, cibula 100, olej 15', 'soľ, čierne korenie, sladká paprika',
+  ['Cestoviny uvar podľa návodu. Kuracie prsia nakrájaj na malé kúsky, cibuľu nadrobno.',
+    'Na oleji opeč cibuľu, pridaj mäso a 6 minút opekaj, kým nie je v strede biele.',
+    'Pridaj hrášok, papriku a smotanu a 4 minúty povar.',
+    'Zmiešaj s cestovinami.'],
+  'V chladničke 3 dni, pri zohrievaní pridaj lyžicu vody.', 'Mäso natrhaj na vlákna, hrášok roztlač. Osoľ až po odobratí porcie.');
+r('losos-kuskus', 'Losos z panvice s kuskusom a uhorkovým šalátom', 'V', 'ryba', 'kuskus', [15, 20], 2,
+  'losos 500, kuskus 260, uhorka 500, jogurt 200, olej 15, citron 50', 'soľ, kôpor, čierne korenie',
+  ['Kuskus zalej vriacou vodou podľa návodu, prikry a nechaj 5 minút stáť.',
+    'Uhorku nastrúhaj a zmiešaj s jogurtom, kôprom a časťou citrónovej šťavy.',
+    'Lososa na oleji opekaj 4 minúty z každej strany, kým sa nerozpadáva na lupienky. Pokvapkaj citrónom a podávaj s kuskusom a šalátom.'],
+  'V chladničke 2 dni, šalát skladuj zvlášť.', 'Rybu rozober prstami a vyber všetky kosti.');
+r('sosovicova-rychla', 'Rýchla polievka z červenej šošovice', 'V', 'strukoviny', 'pecivo', [10, 25], 3,
+  'cervenasosovica 320, mrkva 200, cibula 100, passata 300, olej 25, chlieb 240, jogurt 150, voda 1400', 'soľ, rasca, sladká paprika, citrón',
+  ['Cibuľu a mrkvu nastrúhaj a 3 minúty opekaj na oleji s rascou a paprikou.',
+    'Pridaj prepláchnutú šošovicu, passatu a vodu a 15 minút var, kým sa šošovica nerozvarí.',
+    'Podľa chuti rozmixuj a podávaj s jogurtom a chlebom.'],
+  'V chladničke 3 dni, zhustne, pri zohrievaní pridaj vodu.', 'Porciu odober pred solením. Chlieb nalám do polievky, nech zmäkne.');
 
 /* ---------- breakfast ---------- */
 r('ovsena-noc', 'Ovsená kaša cez noc s jablkom', 'R', 'sladke', 'ovocie', [10, 10], 3,
