@@ -351,6 +351,18 @@ test('appliances: every recipe says the exact level, shelf and power', () => {
   assert.deepEqual(A.parts('Cestoviny uvar [B>12]'), [{ t: 'Cestoviny uvar' }, { lv: ['Boil', '12'] }]);
 });
 
+test('surprise: a random meal that suits the plan, offered once until all have been', () => {
+  const b = { id: '2027-01-06_O', slot: 'O', start: '2027-01-06', days: 2, r: 'gulas' }, near = { id: '2027-01-02_O', slot: 'O', start: '2027-01-02', days: 2, r: 'dal' }, old = { id: '2026-12-14_O', slot: 'O', start: '2026-12-14', days: 2, r: 'chilli' };
+  const l = P.others(b, { batches: [b, near, old], recipes: RECIPES, people }), by = id => l.find(x => x.rec.id === id);
+  assert.equal(by('dal').again, true); assert.equal(by('chilli').again, false); assert.equal(by('gulas'), undefined);
+  const half = Math.ceil(l.length / 2), seen = new Set(), got = []; for (let i = 0; i < half; i++) got.push(P.surprise(l, seen).rec.id);
+  assert.equal(new Set(got).size, half); assert.ok(!got.includes('dal')); assert.ok(half > 20);
+  const next = P.surprise(l, seen).rec.id; assert.notEqual(next, got.at(-1)); assert.ok(got.includes(next)); // starts again, not with the same one
+  const first = new Set(Array.from({ length: 300 }, () => P.surprise(l).rec.id)); assert.ok(first.size > 15, `${first.size} different`);
+  assert.equal(P.surprise([]), undefined); const one = new Set(); assert.equal(P.surprise(l.slice(0, 1), one), P.surprise(l.slice(0, 1), one));
+  assert.ok(P.quick(l).every(x => 'again' in x));
+});
+
 test('whole pieces: no half peppers or potatoes, and the calories still fit', () => {
   const off = [];
   for (const rec of RECIPES) for (const { id: slot } of P.SLOTS) if (P.fits(rec, slot)) for (let n = rec.keep === 1 ? 1 : 2; n <= rec.keep; n++) for (const pp of [people, people.map(p => ({ ...p, kcal: p.kcal * 1.17 }))]) {

@@ -434,13 +434,23 @@ export function others(b, { batches, recipes, people, stock = new Map(), exclude
   const around8 = batches.filter(x => x.id !== b.id && x.start > addDays(b.start, -8) && x.start < addDays(b.start, 8));
   const ctx = { soon, acc, rest: restOf(around8, byId, people, stock, b.start), cover: (rec, slot, days) => cover(scale(rec, slot, days, people, b.start).ing, stock) };
   return recipes.filter(r => r.id !== b.r && fits(r, b.slot) && r.keep >= b.days && allowed(r, exclude, banned))
-    .map(rec => ({ rec, c: cost(rec, b.slot, b.start, b.days, placed, ctx), cover: ctx.cover(rec, b.slot, b.days), rest: ctx.rest.change(rec, b.slot, b.days, b.start).by }))
+    .map(rec => ({ rec, c: cost(rec, b.slot, b.start, b.days, placed, ctx), cover: ctx.cover(rec, b.slot, b.days), rest: ctx.rest.change(rec, b.slot, b.days, b.start).by, again: placed.some(x => x.rec.id === rec.id && x.gap < 14) }))
     .sort((x, y) => x.c - y.c)
     .reduce(mix, []).sort(byCost);
 }
 const byCost = (x, y) => (x.c + x.more) - (y.c + y.more);
 // The same kind of food is spread out, so the first few offer a real choice. Takes a list sorted by c.
 const mix = (l, x) => [...l, { ...x, more: 12 * l.filter(y => y.rec.main === x.rec.main).length }];
+
+// A surprise from the list of others(): at random from its better half, so it still suits the days around, and not what was eaten in the last two weeks.
+// seen: recipes already offered, they come again only when all the others have been; the chosen one is added to it.
+export function surprise(list, seen = new Set(), rnd = Math.random) {
+  const fresh = list.filter(x => !x.again), pool = (fresh.length > 1 ? fresh : list).slice(0, Math.max(12, Math.ceil(list.length / 2)));
+  let l = pool.filter(x => !seen.has(x.rec.id));
+  if (!l.length) { const last = [...seen].pop(); seen.clear(); l = pool.filter(x => x.rec.id !== last); if (!l.length) l = pool; }
+  const x = l[Math.floor(rnd() * l.length)]; if (x) seen.add(x.rec.id);
+  return x;
+}
 
 // The fast ones from the list of others(): what needs the least time and shopping goes first, sweet meals later.
 export const QUICK = 30;

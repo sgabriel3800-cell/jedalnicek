@@ -11,7 +11,7 @@ import * as P from './plan.js';
 import { access, dayMap, news, readKey, send, tryKey } from './push.js';
 
 // Shown in Nastavenia; keep equal to the number in sw.js VERSION.
-const BUILD = 19;
+const BUILD = 20;
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -439,19 +439,26 @@ function boxes(r, slot, days, start) {
 $('#rbody').addEventListener('change', e => { if (e.target.name === 'bx') saveSet({ boxes: { sizes: boxOpts().sizes, all: e.target.id === 'bx1' } }); if (e.target.name === 'one') { cur.one = e.target.id === 'one1'; const y = $('#rdlg').scrollTop; renderRecipe(); $('#rdlg').scrollTop = y; } });
 
 /* ---------- choosing another meal ---------- */
-let sw = null; // b: the batch whose recipe is being chosen, quick: a dinner to cook right now
+let sw = null; // b: the batch whose recipe is being chosen, quick: a dinner to cook right now, rnd: the recipe offered at random, seen: those offered before
 const choices = b => P.others(b, { batches: S.plan, recipes: recs, people: people(), stock: foodStock(), exclude: exclude(), banned: banned() });
 function openSwap(b, title, quick = false) {
-  sw = { b, quick, list: choices(b) };
+  sw = { b, quick, list: choices(b), rnd: '', seen: new Set() };
   $('#stime').hidden = !'OV'.includes(b.slot); $(quick ? '#st0' : '#st1').checked = true;
   $('#sdays').hidden = !quick || !!P.batchAt(S.plan, P.addDays(b.start, 1), b.slot); $('#sd1').checked = true;
   $('#sname').textContent = title; $('#sq').value = ''; renderSwap(); $('#sdlg').showModal(); $('#sdlg').scrollTop = 0;
 }
 function missText(cv, rest = []) { const l = cv.missing.map(x => x[0]).filter(id => !rest.includes(id)); return !S.stock.size ? '' : l.length ? `chýba ${listText(l, 3).toLowerCase()}` : 'všetko je doma'; }
+const swapInfo = x => [KIND[x.rec.main], `${x.rec.total} min`, x.rest.length ? `minie zvyšok: ${x.rest.map(shortName).join(', ').toLowerCase()}` : '', missText(x.cover, x.rest)].filter(Boolean).join(', ');
+function swapList() { // what fits the time and the search
+  const fast = !$('#stime').hidden && $('#st0').checked, q = P.norm($('#sq').value.trim()), all = fast ? P.quick(sw.list) : sw.list;
+  return { q, fast, l: all.filter(x => !q || P.norm(x.rec.name).includes(q) || x.rec.ing.some(([id]) => P.norm(foodName(id)).includes(q))) };
+}
 function renderSwap() {
-  const fast = !$('#stime').hidden && $('#st0').checked, all = fast ? P.quick(sw.list) : sw.list;
-  const q = P.norm($('#sq').value.trim()), l = all.filter(x => !q || P.norm(x.rec.name).includes(q) || x.rec.ing.some(([id]) => P.norm(foodName(id)).includes(q)));
-  $('#slist').innerHTML = (sw.quick && !S.stock.size ? '<p class="hint">Zapíš do Zásob, čo máte doma, a prvé budú jedlá, na ktoré netreba nakupovať.</p>' : '') + (l.length ? `<ul class="rows">${l.slice(0, q || fast ? 60 : 12).map(x => `<li><button class="row" data-act="pick" data-r="${x.rec.id}">${thumb(x.rec)}<span class="t">${esc(x.rec.name)}<small>${[KIND[x.rec.main], `${x.rec.total} min`, x.rest.length ? `minie zvyšok: ${x.rest.map(shortName).join(', ').toLowerCase()}` : '', missText(x.cover, x.rest)].filter(Boolean).join(', ')}</small></span></button></li>`).join('')}</ul>` : '<p class="mute" style="padding:16px 0">Nič také tu nie je.</p>');
+  const { q, fast, l } = swapList(), x = l.find(x => x.rec.id === sw.rnd);
+  $('#srnd').innerHTML = x ? `<div class="rnd"><div class="row">${thumb(x.rec)}<span class="t">${esc(x.rec.name)}<small>${swapInfo(x)}</small></span></div>
+    <div class="drow"><button class="sec" data-act="random">Iné náhodné</button><button class="pri sm" data-act="pick" data-r="${x.rec.id}">Vybrať toto</button></div></div>`
+    : l.length > 1 ? '<button class="sec" data-act="random">Navrhni náhodné jedlo</button>' : '';
+  $('#slist').innerHTML = (sw.quick && !S.stock.size ? '<p class="hint">Zapíš do Zásob, čo máte doma, a prvé budú jedlá, na ktoré netreba nakupovať.</p>' : '') + (l.length ? `<ul class="rows">${l.slice(0, q || fast ? 60 : 12).map(x => `<li><button class="row" data-act="pick" data-r="${x.rec.id}">${thumb(x.rec)}<span class="t">${esc(x.rec.name)}<small>${swapInfo(x)}</small></span></button></li>`).join('')}</ul>` : '<p class="mute" style="padding:16px 0">Nič také tu nie je.</p>');
 }
 $('#sq').addEventListener('input', renderSwap);
 $('#stime').addEventListener('change', renderSwap);
@@ -837,6 +844,7 @@ const ACTS = {
     if (sw.quick) { openRecipe({ bid: b.id }); return; } // cooking starts now
     if ($('#rdlg').open) { renderRecipe(); $('#rdlg').scrollTop = 0; } toast(`${P.slotOf(b.slot).name}: ${recBy.get(b.r).name}`, 'Vrátiť', undo);
   },
+  random: () => { const x = P.surprise(swapList().l, sw.seen); if (!x) return; sw.rnd = x.rec.id; renderSwap(); const b = $('#srnd [data-act=random]'); if (b) b.focus({ preventScroll: true }); },
   fill: el => fillSlot(el.dataset.slot, el.dataset.day),
   quick: quickDinner,
   nutr: el => openNutr(el.dataset.who),

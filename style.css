@@ -248,6 +248,10 @@ dialog::backdrop{background:rgb(0 0 0/.5)}
 .need b,.tip b{display:block}
 .need{padding-top:10px}
 .stepl.long b:not(.st){white-space:nowrap}
+#srnd>.sec{width:100%;margin-top:12px}
+.rnd{background:var(--soft);border-radius:14px;padding:6px 14px 14px;margin-top:12px}
+.rnd .th{width:72px;height:72px}
+.rnd .row .t{font-size:18px;font-weight:800}
 .lvl{display:inline-block;background:var(--soft);color:var(--beett);border-radius:8px;padding:0 8px;font-size:15px;font-weight:800;white-space:nowrap}
 .sets{margin:8px 0 0}
 .sets dt{font-weight:800;padding-top:12px;border-top:1px solid var(--line)}
