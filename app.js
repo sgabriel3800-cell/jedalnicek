@@ -11,7 +11,7 @@ import * as P from './plan.js';
 import { access, dayMap, news, readKey, send, tryKey } from './push.js';
 
 // Shown in Nastavenia; keep equal to the number in sw.js VERSION.
-const BUILD = 18;
+const BUILD = 19;
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -199,10 +199,10 @@ const NUMS = /zásuvk[ay] \d|výška \d|\d+ (?:°C|W)(?![a-z])|(?:asi )?\d+(?: (
 const pill = t => `<span class="lvl">${esc(t)}</span>`;
 function gear(r, d) {
   const list = d ? A.settings(r, d.steps) : []; if (!list.length) return '';
-  const alt = list.some(g => g.key === 'fry' && g.rows.some(([l]) => l !== 'Zohriatie'));
+  const has = k => list.some(g => g.key === k), o = has('oven'), alt = list.some(g => g.key === 'fry' && g.rows.some(([l]) => l !== 'Zohriatie'));
   return `<h3 class="sub">Nastavenie spotrebičov</h3><dl class="sets">${list.map(({ key, rows }) => `<dt>${GEAR[key]} <small>${A.MODELS[key]}${key === 'fry' && alt ? `, namiesto ${A.OVEN.has(r.id) ? 'rúry' : 'panvice'}` : ''}</small></dt>
     <dd${key === 'hob' ? ' class="lvs"' : ''}>${rows.map(([l, t]) => key === 'hob' ? `<span>${esc(l)} <b>${/^\d/.test(t) ? 'stupeň ' : ''}${esc(t)}</b></span>` : `<span>${esc(l)}: ${esc(t).replace(NUMS, '<b>$&</b>')}</span>`).join('')}</dd>`).join('')}</dl>
-    <details class="more" id="rset"><summary>Ako sa spotrebiče nastavujú</summary><dl class="words">${list.map(({ key }) => `<dt>${GEAR[key]} ${A.MODELS[key]}</dt><dd>${esc(A.GUIDE[key])}</dd>`).join('')}</dl>${list.some(g => g.key === 'fry' || g.key === 'micro') ? '<p class="hint">Časy s „asi“ sú odhad, ostatné pri rúre a fritéze vychádzajú z tabuliek v návodoch.</p>' : ''}</details>`;
+    <details class="more" id="rset"><summary>Ako sa spotrebiče nastavujú</summary><dl class="words">${list.map(({ key }) => `<dt>${GEAR[key]} ${A.MODELS[key]}</dt><dd>${esc(A.GUIDE[key])}</dd>`).join('')}</dl><p class="hint">${[o && 'V rúre je výška podľa najbližšieho jedla v návode, teplota a čas sú z receptu.', has('fry') && 'Čas s „asi“ je pri fritéze odhad, ostatné je z tabuľky v návode.', has('micro') && 'Pri mikrovlnke je podľa návodu výkon, čas je odhad.'].filter(Boolean).join(' ')}</p></details>`;
 }
 const shortStep = (r, s) => r.own ? esc(s) : A.parts(s).map(p => p.lv ? pill(`${p.lv[0] === 'Boil' ? '' : 'stupeň '}${A.levelText(p.lv)}`) : esc(p.t).replace(/predhrej na \d+ °C/, m => `${m} ${pill(`Tradičné, výška ${A.OVEN.get(r.id)?.shelf}`)}`)).join(' ').replace(/( <span class="lvl">[^<]*<\/span>) ?([.,;])/g, '$2$1');
 $('#rbody').addEventListener('toggle', e => {

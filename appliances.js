@@ -1,5 +1,6 @@
-// How to set the appliances in this kitchen for each recipe. Everything here follows their manuals, unless it says „asi“: that is our own estimate.
-// Oven Brandt BOPH314BB: table on pages 48 to 50, °C for a preheated oven, shelves 1 to 6 counted from the bottom.
+// How to set the appliances in this kitchen for each recipe.
+// Oven Brandt BOPH314BB: shelves 1 to 6 counted from the bottom, chosen by the most similar dish in the manual (pages 48 to 50). °C and minutes belong to the recipe.
+// Air fryer and microwave: what says „asi“ is our own estimate, the rest is in the manuals.
 // Hob Brandt BPI364DPB: levels 1 to 14 and the Boil button. The manual does not say which food needs which level, that is our conversion.
 // Microwave Whirlpool MBNA900B: 750, 500, 350 and 160 W. Air fryer Tefal EY905B10: drawer 1 is the large one on the left.
 export const MODELS = { hob: 'Brandt BPI364DPB', oven: 'Brandt BOPH314BB', fry: 'Tefal EY905B10', micro: 'Whirlpool MBNA900B' };
