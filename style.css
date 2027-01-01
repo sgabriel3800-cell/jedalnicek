@@ -103,6 +103,8 @@ html:has(.gate:not([hidden])),html:has(.gate:not([hidden])) body{background:var(
 .plate b{font-size:clamp(20px,calc(var(--s)*.24),30px);font-weight:800;font-variant-numeric:tabular-nums}
 .plate small{font-size:13px;font-weight:600}
 .plates span{display:block;font-weight:800}
+.plates [data-act]{cursor:pointer}
+.nutlnk{display:block;margin:10px auto -10px;color:#fff;text-decoration:underline;text-underline-offset:4px}
 .plates em{display:block;font-style:normal;font-size:14px;opacity:.88;font-variant-numeric:tabular-nums}
 .meals{list-style:none;margin:8px 0 0;padding:0}
 .meal{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
@@ -189,6 +191,7 @@ dialog::backdrop{background:rgb(0 0 0/.5)}
 .sheet{max-width:640px;width:100vw;max-height:none;height:calc(100dvh - env(safe-area-inset-top) - 10px);margin:auto auto 0;border-radius:18px 18px 0 0;padding:0 max(16px,env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));overscroll-behavior:contain}
 .sheet>.seg{margin-bottom:10px}
 .shead{position:sticky;top:0;z-index:1;display:flex;align-items:flex-start;gap:10px;background:var(--bg);padding:18px 0 10px}
+.shead .t{flex:1}
 .shead h2{flex:1;font-size:25px}
 .x{flex:none;width:44px;height:44px;margin:-6px -6px 0 0;border:0;border-radius:22px;background:var(--soft);display:grid;place-items:center}
 .x svg{width:20px;height:20px}
@@ -198,6 +201,15 @@ dialog::backdrop{background:rgb(0 0 0/.5)}
 .port thead th{font-size:14px;color:var(--mute);padding-top:0}
 .port th:first-child{text-align:left}
 .port tbody th{font-weight:800}
+.nut{table-layout:fixed}
+.nut th,.nut td{padding:7px 0;font-size:15px}
+.nut thead th{font-size:13px;overflow:hidden;text-overflow:ellipsis;padding-bottom:7px}
+.nut thead th:first-child{width:38%}
+.nut small{font-size:13px;font-weight:400;color:var(--mute);white-space:nowrap}
+.nut tbody .in2{font-weight:600;padding-left:12px}
+.nut .grp{padding-top:22px;font-size:17px}
+.more .hint{padding-top:8px}
+#nbody .hint{padding-top:10px}
 .ings{list-style:none;margin:10px 0 0;padding:0}
 .ings li{display:flex;align-items:baseline;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
 .ings .t{flex:1;font-weight:600}
@@ -224,4 +236,4 @@ dialog::backdrop{background:rgb(0 0 0/.5)}
 .filebtn{display:inline-flex;align-items:center;position:relative;overflow:hidden}
 .filebtn input{position:absolute;inset:0;opacity:0;font-size:60px}
 .filebtn:focus-within{outline:3px solid var(--beet);outline-offset:2px}
-@media (max-width:359px){.seg4 label{font-size:13px}.plates{gap:8px}.plate{--s:calc(var(--w)*.8)}.plates em{font-size:13px}}
+@media (max-width:359px){.nut th,.nut td{font-size:14px}.nut thead th:first-child{width:36%}.nut small{font-size:12px}.nut tbody .in2{padding-left:8px}.seg4 label{font-size:13px}.plates{gap:8px}.plate{--s:calc(var(--w)*.8)}.plates em{font-size:13px}}

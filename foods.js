@@ -1,39 +1,40 @@
 import { SHOP } from './kaufland.js';
+import { MORE } from './nutrients.js';
 
 // Foods the app knows; what exactly to buy and in which pack is in kaufland.js, and where a label is known, the values here are from it. One per line:
-// id | name | department | kcal protein carbs fat (per 100 g raw) | weight after cooking ÷ raw | piece: unit grams | word stems it is recognised by
+// id | name | department | kcal protein carbs fat (per 100 g raw, carbs without fibre like on a label) | weight after cooking ÷ raw | piece: unit grams | word stems it is recognised by
 // Stems are written without diacritics; "=word" has to match the whole word. Liquids are marked "ml" and counted 1 ml = 1 g.
 const TABLE = `
-cibula|Cibuľa|zel|40 1.1 9.3 0.1|.75|ks 100|cibul
-cesnak|Cesnak|zel|149 6.4 33 0.5|1|strucik 5|cesnak
-mrkva|Mrkva|zel|41 0.9 9.6 0.2|.9|ks 80|mrkv
-petrzlen|Petržlen (koreň)|zel|55 2.3 12 0.5|.9|ks 80|petrzlen koren, koren petrzlen
-zeler|Zeler|zel|42 1.5 9.2 0.3|.9||zeler
-cvikla|Cvikla|zel|43 1.6 9.6 0.2|.9|ks 150|cvikl, cerven rep
-zemiaky|Zemiaky|zel|77 2 17.5 0.1|.95|ks 120|zemiak, brambor, krumpl
-bataty|Batáty|zel|86 1.6 20 0.1|.9|ks 250|batat, sladk zemiak
-paprika|Paprika|zel|31 1 6 0.3|.85|ks 150|paprik
-paradajky|Paradajky|zel|18 0.9 3.9 0.2|.9|ks 100|paradajk, rajcin, rajciak
-uhorka|Uhorka šalátová|zel|15 0.7 3.6 0.1|1|ks 300|uhork, salatov uhork
-cuketa|Cuketa|zel|17 1.2 3.1 0.3|.8|ks 250|cuket
-baklazan|Baklažán|zel|25 1 5.9 0.2|.8|ks 300|baklazan
-brokolica|Brokolica|zel|34 2.8 6.6 0.4|.9|ks 400|brokolic
-karfiol|Karfiol|zel|25 1.9 5 0.3|.9|ks 700|karfiol
-spenat|Špenát|zel|23 2.9 3.6 0.4|.7||spenat
-kapusta|Biela kapusta|zel|25 1.3 5.8 0.1|.85||kapust, biel kapust
-kyslakapusta|Kyslá kapusta|zel|19 0.9 4.3 0.1|.95||kysl kapust, kvasen kapust
-por|Pór|zel|61 1.5 14 0.3|.85|ks 200|=por, =poru, =pory
-tekvica|Tekvica hokkaido|zel|40 1.2 9 0.2|.85|ks 1000|tekvic, hokkaid, dyna
-sampinony|Šampiňóny|zel|22 3.1 3.3 0.3|.7||sampinon, =huby, =hub, hriby
-salat|Hlávkový šalát|zel|15 1.4 2.9 0.2|1|ks 300|salat, rukol
-redkovka|Reďkovka|zel|16 0.7 3.4 0.1|1||redkovk, redkvick
-citron|Citrón|zel|29 1.1 9.3 0.3|1|ks 100|citron
-jablko|Jablká|zel|52 0.3 13.8 0.2|.9|ks 160|jablk, jablc
-banan|Banány|zel|89 1.1 22.8 0.3|.95|ks 120|banan
-hruska|Hrušky|zel|57 0.4 15 0.1|.95|ks 170|hrusk, hrusiek
-pomaranc|Pomaranče|zel|47 0.9 11.8 0.1|1|ks 180|pomaranc
-mandarinka|Mandarínky|zel|53 0.8 13.3 0.3|1|ks 70|mandarin
-hrozno|Hrozno|zel|69 0.7 18 0.2|1||hrozno, =hrozna
+cibula|Cibuľa|zel|40 1.1 7.6 0.1|.75|ks 100|cibul
+cesnak|Cesnak|zel|149 6.4 30.9 0.5|1|strucik 5|cesnak
+mrkva|Mrkva|zel|41 0.9 6.8 0.2|.9|ks 80|mrkv
+petrzlen|Petržlen (koreň)|zel|55 2.3 8 0.5|.9|ks 80|petrzlen koren, koren petrzlen
+zeler|Zeler|zel|42 1.5 7.4 0.3|.9||zeler
+cvikla|Cvikla|zel|43 1.6 6.8 0.2|.9|ks 150|cvikl, cerven rep
+zemiaky|Zemiaky|zel|77 2 15.4 0.1|.95|ks 120|zemiak, brambor, krumpl
+bataty|Batáty|zel|86 1.6 17 0.1|.9|ks 250|batat, sladk zemiak
+paprika|Paprika|zel|31 1 3.9 0.3|.85|ks 150|paprik
+paradajky|Paradajky|zel|18 0.9 2.7 0.2|.9|ks 100|paradajk, rajcin, rajciak
+uhorka|Uhorka šalátová|zel|15 0.7 3.1 0.1|1|ks 300|uhork, salatov uhork
+cuketa|Cuketa|zel|17 1.2 2.1 0.3|.8|ks 250|cuket
+baklazan|Baklažán|zel|25 1 2.9 0.2|.8|ks 300|baklazan
+brokolica|Brokolica|zel|34 2.8 4 0.4|.9|ks 400|brokolic
+karfiol|Karfiol|zel|25 1.9 3 0.3|.9|ks 700|karfiol
+spenat|Špenát|zel|23 2.9 1.4 0.4|.7||spenat
+kapusta|Biela kapusta|zel|25 1.3 3.3 0.1|.85||kapust, biel kapust
+kyslakapusta|Kyslá kapusta|zel|19 0.9 1.4 0.1|.95||kysl kapust, kvasen kapust
+por|Pór|zel|61 1.5 12.2 0.3|.85|ks 200|=por, =poru, =pory
+tekvica|Tekvica hokkaido|zel|40 1.2 7.5 0.2|.85|ks 1000|tekvic, hokkaid, dyna
+sampinony|Šampiňóny|zel|22 3.1 2.3 0.3|.7||sampinon, =huby, =hub, hriby
+salat|Hlávkový šalát|zel|15 1.4 1.6 0.2|1|ks 300|salat, rukol
+redkovka|Reďkovka|zel|16 0.7 1.8 0.1|1||redkovk, redkvick
+citron|Citrón|zel|29 1.1 6.5 0.3|1|ks 100|citron
+jablko|Jablká|zel|52 0.3 11.4 0.2|.9|ks 160|jablk, jablc
+banan|Banány|zel|89 1.1 20.2 0.3|.95|ks 120|banan
+hruska|Hrušky|zel|57 0.4 11.9 0.1|.95|ks 170|hrusk, hrusiek
+pomaranc|Pomaranče|zel|47 0.9 9.4 0.1|1|ks 180|pomaranc
+mandarinka|Mandarínky|zel|53 0.8 11.5 0.3|1|ks 70|mandarin
+hrozno|Hrozno|zel|69 0.7 17.1 0.2|1||hrozno, =hrozna
 ovocie|Lesné ovocie mrazené|mra|34 0.9 6.1 0.2|.95||lesn ovoc, cucoried, malin, jahod, bobul
 hrasok|Hrášok mrazený|mra|75 5.5 10.5 0.5|.95||hrasok, hrask
 fazulky|Zelené fazuľky mrazené|mra|24 2 3.7 0.1|.95||fazulk, zelen fazul
@@ -116,7 +117,7 @@ export const FOODS = new Map(TABLE.trim().split('\n').map(line => {
   const [kcal, p, c, f] = nut.split(' ').map(Number);
   const [u, g] = unit.split(' ');
   return [id, {
-    id, name, dept, kcal, p, c, f, cook: +cook,
+    id, name, dept, kcal, p, c, f, ...MORE.get(id), cook: +cook,
     ml: u === 'ml', unit: u && u !== 'ml' ? u : '', piece: +g || 0, pack: shop.pack, shop,
     stems: stems.split(',').map(s => s.trim().split(' ')),
   }];

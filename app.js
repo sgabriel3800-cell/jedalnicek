@@ -2,15 +2,17 @@ import { configured, init, db, auth, push, project } from './store.js';
 import { FOODS, DEPTS, COMMON } from './foods.js';
 import { RECIPES } from './recipes.js';
 import { SIZES, readSizes } from './boxes.js';
+import { ROWS, daily } from './nutrients.js';
 import * as P from './plan.js';
 import { access, dayMap, news, readKey, send, tryKey } from './push.js';
 
 // Shown in Nastavenia; keep equal to the number in sw.js VERSION.
-const BUILD = 11;
+const BUILD = 12;
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const NF = new Intl.NumberFormat('sk-SK', { maximumFractionDigits: 0 });
+const NF1 = new Intl.NumberFormat('sk-SK', { maximumFractionDigits: 1 });
 const n0 = v => NF.format(Math.round(v)), n10 = v => NF.format(Math.round(v / 10) * 10);
 const today = () => P.ymd(new Date());
 const MG = ['januára', 'februára', 'marca', 'apríla', 'mája', 'júna', 'júla', 'augusta', 'septembra', 'októbra', 'novembra', 'decembra'];
@@ -119,15 +121,16 @@ function renderDay() {
   $('#dlabel').textContent = (day === today() ? 'Dnes, ' : day === P.addDays(today(), 1) ? 'Zajtra, ' : '') + dayText(day);
   $('#dnow').hidden = day === today();
   const box = $('#day'), pl = $('#plates');
-  if (!isSet()) { pl.innerHTML = ''; box.innerHTML = got.set ? needSetup() : loading(); return; }
+  if (!isSet()) { pl.innerHTML = ''; $('#dnutr').hidden = true; box.innerHTML = got.set ? needSetup() : loading(); return; }
   const pp = people(), meals = P.SLOTS.map(s => ({ s, b: P.batchAt(S.plan, day, s.id) })).filter(x => !x.b || recBy.has(x.b.r));
   const sum = pp.map(() => 0), prot = pp.map(() => 0); let any = false;
   for (const m of meals) if (m.b) { any = true; m.sc = scaleOf(m.b, day); m.sc.per.forEach((p, i) => { sum[i] += p.kcal; prot[i] += p.p; }); }
   const extra = P.extrasOn(S.extra, day), some = any || extra.length > 0;
   for (const x of extra) { sum[x.who] += x.kcal; prot[x.who] += x.p || 0; }
   const top = Math.max(...pp.map(p => p.kcal));
-  pl.innerHTML = pp.map((p, i) => `<div><div class="plate" style="--w:${Math.round(Math.max(74, 122 * Math.sqrt(p.kcal / top)))}px"><b>${some ? n10(sum[i]) : n10(p.kcal)}</b><small>kcal</small></div>
+  pl.innerHTML = pp.map((p, i) => `<div${some ? ` data-act="nutr" data-who="${i}"` : ''}><div class="plate" style="--w:${Math.round(Math.max(74, 122 * Math.sqrt(p.kcal / top)))}px"><b>${some ? n10(sum[i]) : n10(p.kcal)}</b><small>kcal</small></div>
     <span>${esc(p.name)}</span><em>${some ? `z ${n10(p.kcal)}, ${n0(prot[i])} g bielkovín`.replace(', ', '<br>') : 'denný cieľ'}</em></div>`).join('');
+  $('#dnutr').hidden = !some;
   if (!got.plan) { box.innerHTML = loading(); return; }
   const more = `<button class="lnk xplus" data-act="extra">Pridať proteín alebo niečo navyše</button>`, xrows = extra.map(x => extraRow(x, pp)).join('');
   if (!any) {
@@ -146,6 +149,39 @@ function renderDay() {
     }).join('')}${xrows}</ul>${more}` +
     (eve ? `<div class="note"><p><b>Dnes večer priprav raňajky na zajtra:</b> ${esc(recBy.get(eve.r).name)}</p><button class="lnk" data-act="open" data-id="${eve.id}">Otvoriť recept</button></div>` : '');
 }
+
+/* ---------- nutrition values ---------- */
+// A value of the table: whole numbers from 10 up, smaller ones with one decimal place, energy and minerals rounded to tens.
+const isE = r => r.k === 'kcal' || r.k === 'kj';
+const nv = (r, v) => isE(r) || (v >= 200 && r.unit !== 'g') ? n10(v) : v >= 10 && !r.dec ? n0(v) : NF1.format(v);
+// heads: names of the columns, cell(row, i): what is in the i-th one.
+const nutrTable = (first, heads, cell) => `<table class="port nut"><thead><tr><th>${first}</th>${heads.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead>${[false, true].map(m =>
+  `<tbody>${m ? `<tr><th colspan="${heads.length + 1}" scope="rowgroup" class="grp">Minerály a vitamíny</th></tr>` : ''}${ROWS.filter(r => !!r.micro === m).map(r => `<tr><th scope="row"${r.part ? ' class="in2"' : ''}>${r.name} <small>${r.unit}</small></th>${heads.map((_, i) => `<td>${cell(r, i)}</td>`).join('')}</tr>`).join('')}</tbody>`).join('')}</table>`;
+let nutrOpen = (() => { try { return localStorage.getItem('jedlo_hodnoty') === '1'; } catch { return false; } })(), nwho = 0;
+function recipeNutr(sc) {
+  const t = P.values(sc.ing);
+  return `<details class="more" id="rnut" ${nutrOpen ? 'open' : ''}><summary>Všetky výživové hodnoty</summary>
+    ${nutrTable('V porcii', [...sc.per.map(p => p.name), '100 g'], (r, i) => { const v = i < sc.per.length ? t[r.k] * sc.per[i].part : t[r.k] * 100 / sc.total.g; return i === sc.per.length && isE(r) ? n0(v) : nv(r, v); })}
+    <p class="hint">Vyrátané zo surovín, 100 g je hotové jedlo. Soľ pridaná pri varení v tom nie je a časť vitamínov sa varením stratí.</p></details>`;
+}
+$('#rbody').addEventListener('toggle', e => { if (e.target.id !== 'rnut') return; nutrOpen = e.target.open; try { localStorage.setItem('jedlo_hodnoty', nutrOpen ? '1' : ''); } catch { /* private mode */ } }, true);
+function openNutr(who) {
+  nwho = who === undefined ? mine.get() : +who;
+  $('#nwho').innerHTML = people().map((p, i) => `<input type="radio" name="nw" id="nw${i}" value="${i}" ${i === nwho ? 'checked' : ''}><label for="nw${i}">${esc(p.name)}</label>`).join('');
+  renderNutr(); $('#ndlg').showModal(); $('#ndlg').scrollTop = 0;
+}
+const limit = (r, l) => !l ? '–' : l[0] == null ? `do ${nv(r, l[1])}` : l[1] == null ? `od ${nv(r, l[0])}` : `${nv(r, l[0])} – ${nv(r, l[1])}`;
+function renderNutr() {
+  const p = saved()[nwho], all = P.SLOTS.map(s => [s, P.batchAt(S.plan, day, s.id)]), on = all.filter(([, b]) => b && recBy.has(b.r)), none = all.filter(x => !on.includes(x)).map(([s]) => s.name.toLowerCase());
+  const extra = P.extrasOn(S.extra, day), mineX = extra.filter(x => x.who === nwho), t = P.dayValues(on.map(([, b]) => scaleOf(b, day)), extra, 3)[nwho], goal = P.target(p), d = { ...daily(p, goal), kcal: [goal], kj: [goal * 4.184] };
+  $('#nday').textContent = (day === today() ? 'Dnes, ' : '') + dayText(day);
+  $('#nbody').innerHTML = `${none.length ? `<p class="warn">Chýba ${none.join(', ')}, súčet je len z naplánovaných jedál.</p>` : ''}
+    ${mineX.length ? `<p class="hint">${mineX.map(x => esc(x.name)).join(', ')}: započítané sú len kalórie a bielkoviny.</p>` : ''}
+    ${nutrTable('Za deň', ['v jedle', 'má byť'], (r, i) => i ? (isE(r) ? nv(r, d[r.k][0]) : limit(r, d[r.k])) : `<b>${nv(r, t[r.k])}</b>`)}
+    <p class="hint">Vyrátané zo surovín podľa tabuliek a etikiet, počítaj s odchýlkou. Soľ pridaná pri varení v tom nie je a časť vitamínov sa varením stratí.</p>
+    <p class="hint">Stĺpec „má byť“ sú odporúčania EFSA a WHO pre ${p.sex === 'd' ? 'deti od 1 do 3 rokov' : p.sex === 'f' ? p.milk > 0 ? 'dojčiace ženy' : 'ženy' : 'mužov'}. Vitamíny a minerály stačí splniť v priemere za viac dní. Vitamínu D býva v jedle málo, telo si ho tvorí hlavne na slnku.</p>`;
+}
+$('#nwho').addEventListener('change', e => { nwho = +e.target.value; renderNutr(); });
 
 /* ---------- on top of the plan: a protein shake and the like ---------- */
 const EXTRAS = [['Proteín s vodou', 120, 23], ['Proteín s mliekom', 240, 32], ['Proteínová tyčinka', 200, 20]];
@@ -306,6 +342,7 @@ function renderRecipe() {
   $('#rbody').innerHTML = `<div class="shead"><h2 id="rname">${esc(r.name)}</h2><button class="x" data-act="close" aria-label="Zavrieť">${X}</button></div>
     <p class="meta">${minutes(r)}, ${keeps(r)}${b ? `<br>${P.slotOf(slot).name}, ${dayText(b.start)}${b.days > 1 ? ` a ešte ${b.days - 1} ${dni(b.days - 1)}` : ''}` : ''}</p>
     <table class="port"><thead><tr><th>${!uneven ? 'Porcia na deň' : at === today() ? 'Porcia dnes' : `Porcia ${WS[P.toDate(at).getDay()]} ${P.toDate(at).getDate()}.`}</th><th>kcal</th><th>bielk.</th><th>váha</th><th>podiel</th></tr></thead><tbody>${sc.per.map(p => `<tr><th scope="row">${esc(p.name)}</th><td>${n10(p.kcal)}</td><td>${n0(p.p)} g</td><td>asi ${n10(p.g)} g</td><td>${n0(p.share * 100)} %</td></tr>`).join('')}</tbody></table>
+    ${recipeNutr(sc)}
     <h3 class="sub">Suroviny${days > 1 ? '' : ' na 1 deň'}</h3>
     ${days > 1 ? `<div class="seg" role="radiogroup" aria-label="Množstvo surovín"><input type="radio" name="one" id="one0" ${cur.one ? '' : 'checked'}><label for="one0">Na ${days} ${dni(days)}</label><input type="radio" name="one" id="one1" ${cur.one ? 'checked' : ''}><label for="one1">Na 1 deň</label></div>` : ''}
     <ul class="ings">${ing.map(([id, g]) => `<li>${S.stock.size ? OK.replace('<svg', `<svg class="${id === 'voda' || miss.has(id) ? 'no' : ''}"`) : ''}<span class="t">${product(id)}</span><span class="v">${P.amount(id, g)}</span></li>`).join('')}</ul>
@@ -706,6 +743,7 @@ const ACTS = {
   },
   fill: el => fillSlot(el.dataset.slot, el.dataset.day),
   quick: quickDinner,
+  nutr: el => openNutr(el.dataset.who),
   extra: el => openExtra(S.extra.find(x => x.id === el.dataset.id)),
   pushon: () => pushOn(),
   pushoff: () => { pushOff(); renderPush(); toast('Hlásenia sú na tomto telefóne vypnuté'); },
@@ -743,7 +781,7 @@ for (const el of $$('input[name=rk]')) el.onchange = () => { $('#rq').value = ''
 /* ---------- screens ---------- */
 const VIEWS = { dnes: renderDay, plan: renderPlan, zasoby: renderStock, nakup: renderShop, recepty: renderRecipes, nastavenia: renderSettings };
 const view = () => { const v = location.hash.slice(1); return VIEWS[v] ? v : 'dnes'; };
-function render() { if (!me) return; VIEWS[view()](); if ($('#rdlg').open) { const y = $('#rdlg').scrollTop; renderRecipe(); $('#rdlg').scrollTop = y; } }
+function render() { if (!me) return; VIEWS[view()](); if ($('#rdlg').open) { const y = $('#rdlg').scrollTop; renderRecipe(); $('#rdlg').scrollTop = y; } if ($('#ndlg').open) { if (isSet()) renderNutr(); else $('#ndlg').close(); } }
 function route() {
   const v = view();
   for (const k of Object.keys(VIEWS)) $('#v-' + k).hidden = k !== v;

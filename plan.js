@@ -2,6 +2,7 @@
 import { FOODS, SPICES } from './foods.js';
 import { isSoup } from './recipes.js';
 import { SIZES, cookedG, fit, pack } from './boxes.js';
+import { ROWS } from './nutrients.js';
 
 export const SLOTS = [
   { id: 'R', name: 'Raňajky', share: 0.25 },
@@ -50,6 +51,24 @@ export const nutr = ing => {
   }
   return t;
 };
+// Every value of the table for these ingredients: { kcal, kj, f, sat, ... }. A portion is its part of it.
+export function values(ing) {
+  const t = Object.fromEntries(ROWS.map(r => [r.k, 0]));
+  for (const [id, g] of ing) { const o = FOODS.get(id); if (o) for (const k in t) if (k !== 'kj') t[k] += o[k] * g / 100; }
+  t.kj = t.kcal * 4.184;
+  return t;
+}
+// The same for everything a person eats in a day. scs: results of scale() for that day, extra: things on top, of which only energy and protein are known.
+export function dayValues(scs, extra, n) {
+  const all = scs.map(sc => [sc, values(sc.ing)]);
+  return Array.from({ length: n }, (_, i) => {
+    const t = values([]);
+    for (const [sc, v] of all) for (const k in t) t[k] += v[k] * sc.per[i].part;
+    for (const x of extra) if (x.who === i) { t.kcal += x.kcal; t.p += x.p || 0; }
+    t.kj = t.kcal * 4.184;
+    return t;
+  });
+}
 export function roundG(id, g) {
   const o = FOODS.get(id);
   if (id === 'vajcia') return Math.max(1, Math.round(g / o.piece)) * o.piece;

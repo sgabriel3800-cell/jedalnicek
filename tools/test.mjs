@@ -6,6 +6,7 @@ import { SHOP } from '../kaufland.js';
 import { RECIPES } from '../recipes.js';
 import { SIZES, fit, hasLayout, layoutOf, readSizes } from '../boxes.js';
 import * as P from '../plan.js';
+import { MORE, ROWS, daily } from '../nutrients.js';
 import { readFileSync } from 'node:fs';
 import { access, dayMap, news, readKey, send, tryKey } from '../push.js';
 
@@ -25,6 +26,42 @@ test('foods: calories agree with protein, carbs and fat', () => {
     if (o.id === 'citron' || o.id === 'chia') continue; // mostly acids or fibre
     assert.ok(Math.abs(4 * o.p + 4 * o.c + 9 * o.f - o.kcal) <= Math.max(12, o.kcal * 0.1), o.id);
   }
+});
+
+test('nutrition values: every food has all of them and they fit together', () => {
+  assert.deepEqual([...MORE.keys()].sort(), [...FOODS.keys()].sort());
+  for (const f of FOODS.values()) {
+    for (const { k } of ROWS) if (k !== 'kj') assert.ok(Number.isFinite(f[k]) && f[k] >= 0, `${f.id}: ${k} ${f[k]}`);
+    assert.ok(f.sat <= f.f + 0.05, `${f.id}: saturated ${f.sat} of ${f.f} g fat`);
+    assert.ok(f.sug <= f.c + 0.05, `${f.id}: sugars ${f.sug} of ${f.c} g carbs`);
+    assert.ok(f.p + f.c + f.f + f.fib + f.salt <= 101.5, `${f.id}: over 100 g in 100 g`);
+    const e = 4 * f.p + 4 * f.c + 9 * f.f + 2 * f.fib;
+    assert.ok(Math.abs(e - f.kcal) <= Math.max(11, f.kcal * 0.1), `${f.id}: ${f.kcal} kcal, with fibre ${Math.round(e)}`);
+  }
+});
+
+test('nutrition values: portions add up to the whole, a day to its meals', () => {
+  const r = id => RECIPES.find(x => x.id === id), pp = [{ kcal: 2400 }, { kcal: 2600 }, { kcal: 1100 }];
+  const scs = [P.scale(r('gulas'), 'O', 3, pp), P.scale(r('ovsena-noc'), 'R', 2, pp)], v = scs.map(s => P.values(s.ing));
+  const day = P.dayValues(scs, [{ who: 1, kcal: 120, p: 23 }], 3), none = P.dayValues(scs, [], 3);
+  assert.ok(Math.abs(v[0].kcal - scs[0].total.kcal) < 1e-6 && Math.abs(v[0].p - scs[0].total.p) < 1e-6);
+  for (const { k } of ROWS) {
+    const sum = none.reduce((a, t) => a + t[k], 0), want = v[0][k] / 3 + v[1][k] / 2;
+    assert.ok(Math.abs(sum - want) < 1e-6 * (1 + want), `${k}: ${sum} and ${want}`);
+    if (!['kcal', 'kj', 'p'].includes(k)) assert.equal(day[1][k], none[1][k], k);
+  }
+  assert.ok(Math.abs(day[1].kcal - none[1].kcal - 120) < 1e-6 && Math.abs(day[1].p - none[1].p - 23) < 1e-6 && day[0].kcal === none[0].kcal);
+  assert.ok(Math.abs(day[1].kj - day[1].kcal * 4.184) < 1e-6);
+});
+
+test('nutrition values: what a day should hold', () => {
+  const f = { sex: 'f', kg: 70 }, w = daily(f, 2000), m = daily({ ...f, milk: 400 }, 2400), x = daily({ ...f, milk: 500 }, 2500), d = daily({ sex: 'd', age: '2' }, 1100);
+  assert.deepEqual([w.ca, w.fe, w.vc, w.fib, w.salt], [[950], [16], [95], [25], [null, 5]]);
+  assert.deepEqual([m.vc, m.a, m.fol, m.b12], [[155], [1300], [500], [5]]);
+  assert.ok(Math.abs(w.p[0] - 58.1) < 0.01 && Math.abs(m.p[0] - 71.1) < 0.01 && Math.abs(x.p[0] - 77.1) < 0.01);
+  assert.deepEqual([d.ca, d.fib, d.sat, d.p], [[450], [10], undefined, [12]]);
+  assert.equal(daily({ sex: 'm', custom: 2000 }, 2000).p, undefined); // weight not known
+  for (const t of [w, m, x, d]) for (const { k, micro } of ROWS) if (micro) assert.ok(t[k][0] > 0, k);
 });
 
 test('recipes are complete', () => {

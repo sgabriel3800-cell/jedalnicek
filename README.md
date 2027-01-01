@@ -14,6 +14,7 @@ Appka do telefónu pre rodinu: navrhuje celodenný jedálniček pre dvoch dospel
 ## Ako funguje
 
 - **Kalórie:** denný cieľ sa ráta z váhy, výšky, veku a pohybu (Mifflin–St Jeor), pri dojčení sa pripočíta 200 až 500 kcal, dieťa má orientačnú potrebu svojho veku. Deň sa delí 25 % raňajky, 10 % desiata, 30 % obed, 10 % olovrant, 25 % večera a množstvá v recepte sa prepočítajú tak, aby každý dostal porciu podľa svojho cieľa.
+- **Výživové hodnoty:** pri každom recepte (porcia každého človeka aj 100 g) a za celý deň na obrazovke Dnes: energia, tuky a z toho nasýtené, sacharidy a z toho cukry, vláknina, bielkoviny, soľ, 5 minerálov a 5 vitamínov. Pri dni je vedľa odporúčané množstvo (EFSA, nasýtené tuky WHO). Sú vyrátané zo surovín pred varením, soľ pridaná pri varení v nich nie je.
 - **Plán:** každé jedlo sa varí raz na 2 až 3 dni. Raňajky v sobotu a v nedeľu sú na jeden deň a sú to klasiky z panvice, hlavne vajíčka. Plánovač neopakuje jedlá zhruba mesiac, strieda druhy mäsa a prílohy, dá do týždňa rybu a strukoviny, najviac dvakrát červené mäso, nedáva veľa varenia na jeden deň a prednostne použije to, čo je doma.
 - **Rýchla večera** na obrazovke Dnes ponúkne jedlá do 30 minút, keď na dnešný večer ešte nič nie je. Prvé sú tie, na ktoré netreba nakupovať. Recepty s `keep` 1 sa dajú variť len na jeden deň.
 - **Navyše:** proteín alebo čokoľvek mimo plánu si dospelý zapíše na obrazovke Dnes, na jeden deň alebo na každý. O rovnaké kalórie sa mu zmenšia porcie, ktoré ten deň ešte len budú, a podľa toho aj nákup.
@@ -29,7 +30,7 @@ Appka do telefónu pre rodinu: navrhuje celodenný jedálniček pre dvoch dospel
 - `kaufland.js` čo presne kúpiť v Kauflande: výrobok, značka a balenie ku každej potravine. Keď Kaufland niečo zmení, stačí upraviť riadok tu.
 - `boxes.js` ako sa ktorý recept balí do krabičiek a koľko miesta zaberú suroviny. Nový recept na 2 a viac dní tu potrebuje riadok.
 - `push.js` text hlásenia a jeho odoslanie cez Firebase Cloud Messaging. Server netreba: správu pošle telefón, ktorý zmenu urobil. Použije na to kľúč účtu služby s jedinou rolou *Firebase Cloud Messaging API Admin*, ktorý sa vkladá v appke a je uložený iba v databáze. **Kľúč nikdy nepatrí do tohto repozitára.**
-- `foods.js` potraviny a ich hodnoty na 100 g, `recipes.js` recepty (množstvá na 4 porcie), `plan.js` výpočty a plánovač bez obrazovky, `app.js` obrazovky, `store.js` databáza.
+- `foods.js` potraviny, ich energia, bielkoviny, sacharidy a tuky na 100 g, `nutrients.js` ostatné hodnoty (USDA SR28 a etikety) a odporúčané denné množstvá (nová potravina potrebuje riadok v oboch), `recipes.js` recepty (množstvá na 4 porcie), `plan.js` výpočty a plánovač bez obrazovky, `app.js` obrazovky, `store.js` databáza.
 - Kontrola receptov a výpočtov: `npm test`.
 - Po každej zmene súborov zvýš `VERSION` v [`sw.js`](sw.js) a `BUILD` v [`app.js`](app.js), aby si telefóny stiahli novú verziu.
 - Nová verzia knižnice Firebase: `npm install && npm run build`. Ikona: `python3 tools/icon.py`.
