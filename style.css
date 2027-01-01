@@ -248,6 +248,15 @@ dialog::backdrop{background:rgb(0 0 0/.5)}
 .need b,.tip b{display:block}
 .need{padding-top:10px}
 .stepl.long b:not(.st){white-space:nowrap}
+.lvl{display:inline-block;background:var(--soft);color:var(--beett);border-radius:8px;padding:0 8px;font-size:15px;font-weight:800;white-space:nowrap}
+.sets{margin:8px 0 0}
+.sets dt{font-weight:800;padding-top:12px;border-top:1px solid var(--line)}
+.sets dt:first-child{border-top:0;padding-top:0}
+.sets dt small{font-size:14px;font-weight:600;color:var(--mute)}
+.sets dd{margin:2px 0 12px;display:grid;gap:4px}
+.sets dd b{color:var(--beett)}
+.sets .lvs{display:flex;flex-wrap:wrap;gap:6px}
+.sets .lvs span{background:var(--soft);border-radius:8px;padding:3px 10px}
 .stepl .st{display:block}
 .tip{margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--soft)}
 h4.sub{font-size:17px;margin-top:24px}

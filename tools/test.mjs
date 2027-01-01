@@ -5,6 +5,7 @@ import { FOODS } from '../foods.js';
 import { SHOP } from '../kaufland.js';
 import { RECIPES } from '../recipes.js';
 import { detail, detailIds, WORDS } from '../details.js';
+import * as A from '../appliances.js';
 import { SIZES, fit, hasLayout, layoutOf, readSizes } from '../boxes.js';
 import { PRICES, cost, readEuro, total } from '../prices.js';
 import * as P from '../plan.js';
@@ -312,6 +313,42 @@ test('detailed steps: every recipe has them and they agree with the short ones',
   }
   assert.equal(words.size, WORDS.length, 'every explanation is used somewhere');
   assert.equal(detail({ id: 'moj-recept', ing: [] }, {}), null);
+});
+
+test('appliances: every recipe says the exact level, shelf and power', () => {
+  const ids = new Set(RECIPES.map(r => r.id)), plain = rec => detail(rec, { text: () => 'X', water: () => 'V' });
+  for (const id of A.OVEN.keys()) assert.ok(ids.has(id), id);
+  for (const rec of RECIPES) {
+    const d = plain(rec), long = d.steps.map(s => s[1]).join('\n'), all = [long, d.wrong, ...rec.steps, ...d.words.map(w => w[1])].join('\n'), o = A.OVEN.get(rec.id);
+    assert.ok(!/\bohň|\bohni|oheň/.test(all), `${rec.id}: heat without a number`);
+    for (const [, n] of all.matchAll(/stup(?:ni|eň|ňa) (\d+)/g)) assert.ok(n >= 1 && n <= 14, `${rec.id}: ${n}`);
+    for (const [, w] of all.matchAll(/(\d+) W\b/g)) assert.ok(A.WATTS.includes(+w), `${rec.id}: ${w} W`);
+    assert.ok(!/stup\S+ \d+ \d/.test(all), `${rec.id}: two numbers in a row`);
+    // the short steps use the levels of the detailed ones, and one that cooks on the hob always has one
+    const lv = new Set(A.levels(long)), ps = rec.steps.map(A.parts);
+    for (const l of ps.flat().flatMap(p => p.lv || [])) assert.ok(lv.has(l), `${rec.id}: level ${l}`);
+    assert.equal(ps.some(p => p.some(x => x.lv)), lv.size > 0 && rec.id !== 'zelenina-dip' && rec.id !== 'hummus-mrkva', `${rec.id}: levels in the short steps`);
+    for (const p of ps) { const s = p.map(x => x.t || '').join(' '); if (/opeč|opekaj|povar\b|restuj|osmaž|\bvar\b|\b[Dd]us\b|[Uu]var\b/.test(s)) assert.ok(p.some(x => x.lv), `${rec.id}: ${s}`); assert.ok(!/[[\]]/.test(s), s); }
+    // the oven: one temperature everywhere, the shelf and the minutes too
+    assert.equal(!!o, /predhrej/.test(rec.steps.join(' ')), rec.id); assert.equal(!!o, d.steps.some(s => s[0] === 'Zapni rúru'), rec.id);
+    if (o) {
+      assert.ok(o.t >= 35 && o.t <= 275 && o.shelf >= 1 && o.shelf <= 6, rec.id);
+      assert.ok(rec.steps.some(s => s.includes(`predhrej na ${o.t} °C`)), rec.id); assert.ok(long.includes(`nastav ${o.t} °C`) && long.includes(`výšku ${o.shelf}`), rec.id);
+      for (const m of o.min.match(/\d+/g)) assert.ok(new RegExp(`\\b${m}(?: až \\d+)? minút`).test(long), `${rec.id}: ${m} min`);
+    }
+    const set = A.settings(rec, d.steps), rows = set.flatMap(g => g.rows.map(r => [g.key, ...r]));
+    assert.equal(set.length === 0, !o && !lv.size && !A.reheat(rec).length, rec.id);
+    for (const [key, label, text] of rows) {
+      assert.ok(label && text && !/undefined/.test(label + text), rec.id);
+      if (key === 'fry') for (const [, t] of text.matchAll(/(\d+) °C/g)) assert.ok(t >= 40 && t <= 200, `${rec.id}: ${t} °C in the air fryer`);
+      if (key === 'fry' || key === 'micro') assert.ok(/\d+ (?:°C|W)/.test(text) && /minút/.test(text), `${rec.id}: ${text}`);
+      if (key === 'micro') for (const [, w] of text.matchAll(/(\d+) W/g)) assert.ok(A.WATTS.includes(+w), rec.id);
+    }
+    if (rec.keep > 1 && /[OV]/.test(rec.slots) && !['bulgur-salat', 'kuskus-cicer'].includes(rec.id)) assert.ok(rows.some(r => r[1] === 'Zohriatie'), `${rec.id}: how to warm it up`);
+  }
+  assert.deepEqual(A.levels('Na stupni 14 priveď do varu, stiahni na stupeň 5. Stlač Boil.'), ['14', '5', 'Boil']);
+  assert.deepEqual(A.parts('Uvar ryžu [14>3]. Podávaj.'), [{ t: 'Uvar ryžu' }, { lv: ['14', '3'] }, { t: '. Podávaj.' }]);
+  assert.deepEqual(A.parts('Cestoviny uvar [B>12]'), [{ t: 'Cestoviny uvar' }, { lv: ['Boil', '12'] }]);
 });
 
 test('whole pieces: no half peppers or potatoes, and the calories still fit', () => {

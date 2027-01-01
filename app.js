@@ -2,6 +2,7 @@ import { configured, init, db, auth, push, project } from './store.js';
 import { FOODS, DEPTS, COMMON } from './foods.js';
 import { RECIPES } from './recipes.js';
 import { detail } from './details.js';
+import * as A from './appliances.js';
 import { photoOf, LICENCE } from './photos.js';
 import { SIZES, readSizes } from './boxes.js';
 import { ROWS, daily } from './nutrients.js';
@@ -10,7 +11,7 @@ import * as P from './plan.js';
 import { access, dayMap, news, readKey, send, tryKey } from './push.js';
 
 // Shown in Nastavenia; keep equal to the number in sw.js VERSION.
-const BUILD = 17;
+const BUILD = 18;
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -176,12 +177,15 @@ function recipeNutr(sc) {
 // The detailed steps for a beginner. What was left open stays open in the next recipe too.
 let detOpen = (() => { try { return localStorage.getItem('jedlo_podrobne') === '1'; } catch { return false; } })();
 const few = (id, g) => { const t = P.amount(id, g), spoons = id === 'olej' && t.match(/\((.+ PL)\)/); return spoons ? spoons[1] : t.replace(/ \(.*/, ''); }; // "3 ks (240 g)" → "3 ks"
-function recipeDetail(r, slot, ing, days, rice) {
+function stepsOf(r, ing, rice) {
   const grams = new Map(ing), mark = t => `\u0001${t}\u0002`;
-  const d = detail(r, { text: (id, share) => mark(few(id, share === 1 ? grams.get(id) : P.roundG(id, grams.get(id) * share))), water: (id, n) => mark(few('voda', P.roundG('voda', grams.get(id) * n))),
+  return detail(r, { text: (id, share) => mark(few(id, share === 1 ? grams.get(id) : P.roundG(id, grams.get(id) * share))), water: (id, n) => mark(few('voda', P.roundG('voda', grams.get(id) * n))),
     ctx: rice ? { daily: mark(few('ryza', rice)), dailyWater: mark(few('voda', P.roundG('voda', rice * 2))) } : {} });
+}
+const SETS = /stup(?:ni|eň|ňa) \d+(?: (?:až|alebo) \d+)?|\bBoil\b|\d+ (?:°C|W)(?![a-z])|výšku \d/g; // what is set on an appliance stands out
+function recipeDetail(d, slot, days) {
   if (!d) return '';
-  const html = t => esc(t).replace(/\u0001/g, '<b>').replace(/\u0002/g, '</b>'), steps = [...d.steps];
+  const html = t => esc(t).replace(SETS, '<b>$&</b>').replace(/\u0001/g, '<b>').replace(/\u0002/g, '</b>'), steps = [...d.steps];
   if (days > 1 && 'OV'.includes(slot)) steps.push(['Odlož na ďalšie dni', 'Čo dnes nezjete, nechaj najviac pol hodiny chladnúť, rozdeľ do krabičiek a najneskôr do 2 hodín daj do chladničky. Pri ohrievaní to zohrej tak, aby sa z toho parilo aj v strede.']);
   return `<details class="more" id="rdet" ${detOpen ? 'open' : ''}><summary>Podrobný postup pre začiatočníka</summary>
     <p class="need"><b>Priprav si náradie</b>${esc(d.tools)}</p>
@@ -189,6 +193,18 @@ function recipeDetail(r, slot, ing, days, rice) {
     ${d.wrong ? `<p class="tip"><b>Dobré vedieť</b>${esc(d.wrong)}</p>` : ''}
     <h4 class="sub">Ako sa to robí</h4><dl class="words">${d.words.map(([t, x]) => `<dt>${esc(t)}</dt><dd>${esc(x)}</dd>`).join('')}</dl></details>`;
 }
+// The settings of the hob, the oven, the air fryer and the microwave for this recipe, and how they are used.
+const GEAR = { hob: 'Platňa', oven: 'Rúra', fry: 'Teplovzdušná fritéza', micro: 'Mikrovlnka' };
+const NUMS = /zásuvk[ay] \d|výška \d|\d+ (?:°C|W)(?![a-z])|(?:asi )?\d+(?: (?:až|\+) \d+)? minút[ya]?/g;
+const pill = t => `<span class="lvl">${esc(t)}</span>`;
+function gear(r, d) {
+  const list = d ? A.settings(r, d.steps) : []; if (!list.length) return '';
+  const alt = list.some(g => g.key === 'fry' && g.rows.some(([l]) => l !== 'Zohriatie'));
+  return `<h3 class="sub">Nastavenie spotrebičov</h3><dl class="sets">${list.map(({ key, rows }) => `<dt>${GEAR[key]} <small>${A.MODELS[key]}${key === 'fry' && alt ? `, namiesto ${A.OVEN.has(r.id) ? 'rúry' : 'panvice'}` : ''}</small></dt>
+    <dd${key === 'hob' ? ' class="lvs"' : ''}>${rows.map(([l, t]) => key === 'hob' ? `<span>${esc(l)} <b>${/^\d/.test(t) ? 'stupeň ' : ''}${esc(t)}</b></span>` : `<span>${esc(l)}: ${esc(t).replace(NUMS, '<b>$&</b>')}</span>`).join('')}</dd>`).join('')}</dl>
+    <details class="more" id="rset"><summary>Ako sa spotrebiče nastavujú</summary><dl class="words">${list.map(({ key }) => `<dt>${GEAR[key]} ${A.MODELS[key]}</dt><dd>${esc(A.GUIDE[key])}</dd>`).join('')}</dl>${list.some(g => g.key === 'fry' || g.key === 'micro') ? '<p class="hint">Časy s „asi“ sú odhad, ostatné pri rúre a fritéze vychádzajú z tabuliek v návodoch.</p>' : ''}</details>`;
+}
+const shortStep = (r, s) => r.own ? esc(s) : A.parts(s).map(p => p.lv ? pill(`${p.lv[0] === 'Boil' ? '' : 'stupeň '}${A.levelText(p.lv)}`) : esc(p.t).replace(/predhrej na \d+ °C/, m => `${m} ${pill(`Tradičné, výška ${A.OVEN.get(r.id)?.shelf}`)}`)).join(' ').replace(/( <span class="lvl">[^<]*<\/span>) ?([.,;])/g, '$2$1');
 $('#rbody').addEventListener('toggle', e => {
   const open = e.target.open, save = (k, v) => { try { localStorage.setItem(k, v ? '1' : ''); } catch { /* private mode */ } };
   if (e.target.id === 'rnut') save('jedlo_hodnoty', nutrOpen = open);
@@ -367,7 +383,7 @@ function renderRecipe() {
   const slot = b ? b.slot : cur.slot || r.slots[0], days = b ? b.days : cur.days || Math.min(2, r.keep), at = b && P.addDays(b.start, nth(b, cur.day || b.start)), sc = b ? scaleOf(b, at) : P.scale(r, slot, days, people());
   const uneven = b && Array.from({ length: days }, (_, i) => P.addDays(b.start, i)).some(d => people().some(p => p.cut && p.cut(d, slot) > 0));
   const ing = cur.one ? sc.ing.map(([id, g]) => [id, P.roundG(id, g * sc.one)]) : sc.ing, cv = P.cover(ing, foodStock()), miss = new Set(cv.missing.map(x => x[0]));
-  const rice = sc.ing.find(([id]) => id === 'ryza');
+  const rice = sc.ing.find(([id]) => id === 'ryza'), steps = stepsOf(r, ing, rice && r.keep === 3 && days > 1 && !cur.one ? P.roundG('ryza', rice[1] * sc.one) : 0);
   $('#rbody').innerHTML = `<div class="shead"><h2 id="rname">${esc(r.name)}</h2><button class="x" data-act="close" aria-label="Zavrieť">${X}</button></div>
     ${photo(r)}<p class="meta">${minutes(r)}, ${keeps(r)}${b ? `<br>${P.slotOf(slot).name}, ${dayText(b.start)}${b.days > 1 ? ` a ešte ${b.days - 1} ${dni(b.days - 1)}` : ''}` : ''}</p>
     <table class="port"><thead><tr><th>${!uneven ? 'Porcia na deň' : at === today() ? 'Porcia dnes' : `Porcia ${WS[P.toDate(at).getDay()]} ${P.toDate(at).getDate()}.`}</th><th>kcal</th><th>bielk.</th><th>váha</th><th>podiel</th></tr></thead><tbody>${sc.per.map(p => `<tr><th scope="row">${esc(p.name)}</th><td>${n10(p.kcal)}</td><td>${n0(p.p)} g</td><td>asi ${n10(p.g)} g</td><td>${n0(p.share * 100)} %</td></tr>`).join('')}</tbody></table>
@@ -381,8 +397,9 @@ function renderRecipe() {
     ${S.stock.size ? '<p class="hint" style="padding-top:6px">Fajka znamená, že je toho doma dosť.</p>' : ''}
     ${rice && r.keep === 3 && days > 1 && !cur.one ? `<p class="hint" style="padding-top:6px">Ryžu var každý deň čerstvú, na jeden deň ${P.weight(P.roundG('ryza', rice[1] * sc.one))} suchej.</p>` : ''}
     ${boxes(r, slot, days, b ? b.start : '')}
-    ${r.steps.length ? `<h3 class="sub">Postup</h3><ol class="stepl">${r.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : ''}
-    ${recipeDetail(r, slot, ing, cur.one ? 1 : days, rice && r.keep === 3 && days > 1 && !cur.one ? P.roundG('ryza', rice[1] * sc.one) : 0)}
+    ${gear(r, steps)}
+    ${r.steps.length ? `<h3 class="sub">Postup</h3><ol class="stepl">${r.steps.map(s => `<li>${shortStep(r, s)}</li>`).join('')}</ol>` : ''}
+    ${recipeDetail(steps, slot, cur.one ? 1 : days)}
     <div class="kid"><b>Pre dieťa</b>${esc(r.kid || 'Porciu odober pred solením a nakrájaj nadrobno. Celé orechy a iné tvrdé alebo okrúhle kúsky vynechaj.')}</div>
     <h3 class="sub">Uskladnenie</h3><p>${esc(r.store || `V uzavretej nádobe v chladničke ${r.keep} dni.`)}</p>
     <div class="ract">${b ? `<button class="pri" data-act="cook" data-id="${b.id}">${b.cooked ? 'Zrušiť „hotovo“ a vrátiť suroviny' : 'Hotovo, odrátať suroviny zo zásob'}</button>
