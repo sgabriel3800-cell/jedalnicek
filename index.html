@@ -57,6 +57,7 @@
       </div>
       <div id="week" class="week"></div>
       <div id="legend" class="legend"></div>
+      <p id="wbox" class="wbox"></p>
     </div></section>
 
     <section id="v-zasoby" class="view" hidden><div class="wrap">
@@ -84,8 +85,9 @@
     <section id="v-recepty" class="view" hidden><div class="wrap">
       <div class="vh"><h1>Recepty</h1><button class="pri sm" data-act="own">Pridať vlastný</button></div>
       <input class="in" id="rq" type="search" placeholder="Hľadať podľa názvu alebo suroviny" aria-label="Hľadať recept">
-      <div class="seg seg3" role="radiogroup" aria-label="Druh jedla">
+      <div class="seg seg4" role="radiogroup" aria-label="Druh jedla">
         <input type="radio" name="rk" id="rkM" value="OV" checked><label for="rkM">Hlavné</label>
+        <input type="radio" name="rk" id="rkS" value="S"><label for="rkS">Polievky</label>
         <input type="radio" name="rk" id="rkR" value="R"><label for="rkR">Raňajky</label>
         <input type="radio" name="rk" id="rkD" value="D"><label for="rkD">Desiata</label>
       </div>
@@ -104,11 +106,16 @@
       <form id="xadd" class="two" autocomplete="off"><input class="in" id="xtext" placeholder="napr. huby, orechy" aria-label="Čo nejeme"><button class="sec">Pridať</button></form>
       <div id="xlist" class="chipsb"></div>
       <div id="blist"></div>
+      <h2>Krabičky</h2>
+      <p class="mute">Aké krabičky máte doma? Pri každom jedle ukážem, koľko ktorých treba.</p>
+      <form id="bform" class="two" autocomplete="off"><input class="in" id="btext" inputmode="text" placeholder="250, 500, 750, 1000" aria-label="Objemy krabičiek v ml"><button class="sec">Uložiť</button></form>
+      <p class="hint">Objemy v ml oddeľ čiarkou.</p>
       <details class="calc"><summary>Ako sa to ráta</summary>
         <p>Pokojová spotreba sa počíta vzorcom Mifflin–St Jeor a vynásobí sa pohybom. Pri chudnutí sa uberie 15 %, nikdy však nejde pod pokojovú spotrebu.</p>
         <p>Deň sa delí na raňajky 25 %, desiatu 10 %, obed 30 %, olovrant 10 % a večeru 25 %. Kalórie receptov sú vyrátané zo surovín podľa priemerných hodnôt, počítaj s odchýlkou okolo 10 %.</p>
         <p>Dieťa má orientačnú dennú potrebu svojho veku vrátane mlieka. Malé dieťa si množstvo určuje samo, nechaj ho jesť podľa chuti.</p>
         <p>Pri dojčení sa k cieľu pripočíta 200 až 500 kcal podľa toho, ako často dojčíš, a cieľ neklesne pod 1 800 kcal ani pri chudnutí. Porcie dieťaťa sa nemenia, aj keď časť energie má z mlieka.</p>
+        <p>Objem porcie sa odhaduje z váhy uvarených surovín a z toho, ako voľne ležia v krabičke, počítaj s odchýlkou okolo 15 %. Krabička sa plní najviac na 90 %, aby sa dala zavrieť.</p>
         <p>Keď si dospelý dá proteín alebo niečo navyše, zapíše sa to na obrazovke Dnes a o rovnaké kalórie dostane menšie porcie. Jedno jedlo sa zmenší najviac o polovicu. Čo sa už nedá ubrať, vyjde ako príjem nad cieľ.</p>
         <p>V tehotenstve alebo pri chorobe si daj poradiť lekárom a zadaj vlastný denný cieľ.</p>
       </details>

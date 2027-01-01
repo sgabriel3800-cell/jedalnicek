@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { FOODS } from '../foods.js';
 import { SHOP } from '../kaufland.js';
 import { RECIPES } from '../recipes.js';
+import { SIZES, fit, hasLayout, layoutOf, readSizes } from '../boxes.js';
 import * as P from '../plan.js';
 
 const people = [
@@ -201,6 +202,48 @@ test('a daily protein shake: less is bought, portions of a cooking add up to all
   const d = [0, 1, 2].map(n => P.scale(byId.get(b.r), 'O', 3, pp, b.start, n)), t = d[0].total.kcal;
   assert.ok(Math.abs(d.flatMap(s => s.per).reduce((a, p) => a + p.kcal, 0) - t) < 1 && Math.abs(d.reduce((a, s) => a + s.one, 0) - 1) < 1e-9);
   assert.ok(d[0].per[1].kcal - d[1].per[1].kcal > 90 && Math.abs(d[0].per[0].kcal - d[1].per[0].kcal) < 1);
+});
+
+test('soups: enough of them, in every week, never two at once', () => {
+  const soups = RECIPES.filter(r => r.soup); assert.ok(soups.length >= 17 && soups.every(r => /[OV]/.test(r.slots)), String(soups.length));
+  for (let s = 1; s <= 10; s++) {
+    const l = gen({ rnd: seeded(s), tries: 30 }).set.filter(b => byId.get(b.r).soup); assert.ok(l.length >= 1 && l.length <= 3, `${s}: ${l.map(b => b.r)}`);
+    for (const d of days(from, 7)) assert.ok(l.filter(b => b.start <= d && d < P.endOf(b)).length <= 1, d);
+  }
+});
+
+test('boxes: every meal for several days has its layout and sensible sizes', () => {
+  for (const r of RECIPES) {
+    const L = layoutOf(r), ids = new Set(r.ing.map(x => x[0])); if (r.keep > 1) assert.ok(hasLayout(r.id), r.id);
+    for (const f of [...L.apart, ...L.inside, ...L.pot, ...L.together.flatMap(t => t.foods)]) assert.ok(ids.has(f), `${r.id}: ${f}`);
+    if (r.keep === 1) { assert.equal(P.boxesFor(r, r.slots[0], 1, people).n, 0); continue; }
+    const slot = r.slots[0], x = P.boxesFor(r, slot, r.keep, people), own = x.rows.filter(w => !w.shared);
+    for (const w of x.rows) assert.ok(w.size * (w.shared ? w.n : w.n / r.keep) * 0.9 >= w.ml - 1, `${r.id} ${w.name}: ${w.ml} ml`);
+    if (own.length) {
+      assert.equal(own.length, 3); const [f, m, d] = own.map(w => w.ml), [lo, hi] = 'OV'.includes(slot) ? [150, 1250] : slot === 'R' ? [300, 850] : [70, 450];
+      assert.ok(f >= lo && f <= hi && m > f && d < f, `${r.id}: ${[f, m, d].map(Math.round)}`);
+      assert.ok(own.every(w => w.n >= r.keep));
+    }
+    // Nothing gets lost: every food is in a box or named as left out.
+    if (L.kind === '-') for (const f of ids) assert.ok(x.apart.includes(f) || L.together.some(t => t.foods.includes(f)), `${r.id}: ${f}`);
+  }
+});
+
+test('boxes: sizes, the first day, a smaller portion, how many at once', () => {
+  assert.deepEqual([200, 440, 460, 900, 1300, 3000].map(v => fit(v, SIZES)), [[250, 1], [500, 1], [750, 1], [1000, 1], [1500, 1], [1000, 4]]);
+  assert.deepEqual(fit(700, [400]), [400, 2]); assert.deepEqual(readSizes('1000, 500 ml; 750 500 0,5 l'), [500, 750, 1000]); assert.deepEqual(readSizes('nič'), []);
+  const r = byId.get('gulasova'), all = P.boxesFor(r, 'O', 3, people), later = P.boxesFor(r, 'O', 3, people, '', { all: false });
+  assert.equal(all.n, 9); assert.equal(later.n, 6); assert.deepEqual(all.apart, ['chlieb']);
+  assert.equal(P.tally(all.rows).reduce((a, t) => a + t[1], 0), 9);
+  // Soup is water with pieces in it: a litre of it weighs about a kilogram.
+  const s = P.scale(r, 'O', 3, people).per[1], g = all.rows[1].ml; assert.ok(g > s.g * 0.8 && g <= s.g, `${g} ml ${s.g} g`);
+  // A protein shake makes one portion smaller, not the others.
+  const pp = P.withExtras(people, [{ who: 1, kcal: 600, day: '2027-01-05', from: 'O' }]), less = P.boxesFor(r, 'O', 3, pp, '2027-01-04', { sizes: [300, 600, 900, 1200] });
+  assert.ok(less.rows.filter(w => w.name === 'Muž').length === 2 && less.rows.filter(w => w.name === 'Žena').length === 1 && less.n === 9);
+  const b = (start, slot, r) => ({ id: P.batchId(start, slot), start, slot, days: 3, r }), o = { recipes: RECIPES, people, from: '2027-01-04', days: 7 };
+  const sum = l => P.boxesAtOnce({ ...o, batches: l }).reduce((a, t) => a + t[1], 0);
+  assert.equal(sum([b('2027-01-04', 'O', 'gulasova')]), 9); assert.equal(sum([b('2027-01-04', 'O', 'gulasova'), b('2027-01-07', 'O', 'gulasova')]), 9); // washed and used again
+  assert.equal(sum([b('2027-01-04', 'O', 'gulasova'), b('2027-01-05', 'V', 'gulasova')]), 15);
 });
 
 test('inserting a meal makes room', () => {

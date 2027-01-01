@@ -1,5 +1,7 @@
 // Pure logic, no screen and no database: calories, portions, the planner, shopping and reading foods from text.
 import { FOODS, SPICES } from './foods.js';
+import { isSoup } from './recipes.js';
+import { SIZES, cookedG, fit, pack } from './boxes.js';
 
 export const SLOTS = [
   { id: 'R', name: 'Raňajky', share: 0.25 },
@@ -62,14 +64,52 @@ export function scale(rec, slot, days, people, start = '', n = 0) {
   const want = Array.from({ length: days }, (_, d) => people.map(p => p.kcal * share - (start && p.cut ? p.cut(addDays(start, d), slot) : 0)));
   const all = add(want.map(add)) || 1, mine = want[n], sum = add(mine) || 1;
   const ing = rec.ing.map(([id, g]) => [id, roundG(id, g * all / base)]);
-  const t = nutr(ing);
+  const t = nutr(ing); t.g = add(ing.map(([id, g]) => cookedG(rec, id, g)));
   return {
     ing, total: t, one: sum / all,
     per: people.map((p, i) => {
       const k = mine[i] / all;
-      return { ...p, share: mine[i] / sum, kcal: t.kcal * k, p: t.p * k, c: t.c * k, f: t.f * k, g: t.g * k };
+      return { ...p, part: k, share: mine[i] / sum, kcal: t.kcal * k, p: t.p * k, c: t.c * k, f: t.f * k, g: t.g * k };
     }),
   };
+}
+
+/* ---------- boxes ---------- */
+// Boxes for a cooking that lasts several days: { rows: [{ name, ml, size, n, left }], apart: [food ids], n }.
+// ml: food in one portion, size: of the box in ml, left(d): how many of them are still full on the d-th day.
+// all: also the portions of the first day are packed, otherwise they are eaten right after cooking.
+export function boxesFor(rec, slot, days, people, start = '', { sizes = SIZES, all = true } = {}) {
+  if (days < 2) return { rows: [], apart: [], n: 0 };
+  const sc = Array.from({ length: days }, (_, n) => scale(rec, slot, days, people, start, n)), { main, together, apart } = pack(rec, sc[0].ing);
+  const packed = sc.map((s, n) => [s, n]).slice(all ? 0 : 1), rows = [];
+  if (main > 0) people.forEach((p, i) => {
+    const by = new Map(); // a day with a smaller portion may do with a smaller box
+    for (const [s, n] of packed) {
+      const ml = main * s.per[i].part, [size, k] = fit(ml, sizes), key = `${size}x${k}`, o = by.get(key);
+      if (o) { o.on.push(n); o.ml = Math.max(o.ml, ml); } else by.set(key, { ml, size, k, on: [n] });
+    }
+    for (const o of by.values()) rows.push({ name: p.name, ml: o.ml, size: o.size, n: o.on.length * o.k, left: d => o.on.filter(n => n >= d).length * o.k });
+  });
+  for (const t of together) {
+    const ml = t.ml * packed.reduce((a, [s]) => a + s.one, 0), [size, n] = fit(ml, sizes);
+    rows.push({ name: t.label, shared: true, ml, size, n, left: () => n });
+  }
+  return { rows, apart, n: rows.reduce((a, r) => a + r.n, 0) };
+}
+// How many boxes of each size: [[size, number]], the largest first.
+export function tally(rows, count = r => r.n) {
+  const m = new Map(); for (const r of rows) if (count(r) > 0) m.set(r.size, (m.get(r.size) || 0) + count(r));
+  return [...m].sort((a, b) => b[0] - a[0]);
+}
+// How many boxes of each size have to be at home so that they are enough on every day from `from` on.
+export function boxesAtOnce({ batches, recipes, people, from, days, opts }) {
+  const byId = new Map(recipes.map(r => [r.id, r])), most = new Map(), end = addDays(from, days);
+  const l = batches.filter(b => byId.has(b.r) && b.start < end && endOf(b) > from).map(b => ({ b, rows: boxesFor(byId.get(b.r), b.slot, b.days, people, b.start, opts).rows }));
+  for (let i = 0; i < days; i++) {
+    const d = addDays(from, i), full = l.filter(({ b }) => b.start <= d && d < endOf(b)).flatMap(({ b, rows }) => rows.map(r => ({ size: r.size, n: r.left(diffDays(b.start, d)) })));
+    for (const [size, n] of tally(full)) most.set(size, Math.max(most.get(size) || 0, n));
+  }
+  return [...most].sort((a, b) => b[0] - a[0]);
 }
 
 /* ---------- on top of the plan ---------- */
@@ -127,6 +167,7 @@ export function cover(ing, stock) {
 
 const MAINS = ['O', 'V'];
 export const weekend = d => [0, 6].includes(toDate(d).getDay());
+const FAVOURITE = ['miesane-vajicka', 'volske-oka']; // asked for by name, so they come more often
 const RARE = ['fazula', 'cicer', 'tekvica', 'cvikla']; // not twice within a few days, not even at different meals
 const eggs = r => r.ing.some(([f, g]) => f === 'vajcia' && g >= 200);
 const gapDays = (b, start, days) => { // full days between two cookings; 0 = they touch or overlap
@@ -149,12 +190,13 @@ function cost(rec, slot, start, days, placed, ctx, work = !weekend(start)) {
     if (main || snack || b.slot === slot) {
       if (o.main === rec.main) c += main ? 28 : 14;
       if (main && o.side === rec.side) c += 12;
+      if (main && o.soup && rec.soup) c += 24;
     }
     if (main && b.slot !== slot && b.start === start) c += 10; // two big cookings in one day
   }
   c += Math.max(0, busy + rec.act - (work ? 40 : 70)) * 0.7;
   // Weekend mornings are for what is best straight from the pan, above all eggs; on weekdays there is no time for that.
-  if (slot === 'R' && rec.keep === 1) c += work ? 30 : eggs(rec) ? -55 : -40;
+  if (slot === 'R' && rec.keep === 1) c += work ? 30 : FAVOURITE.includes(rec.id) ? -75 : eggs(rec) ? -55 : -40;
   if (work) c += Math.max(0, rec.total - 50) / 4 + Math.max(0, rec.act - 20) / 2;
   const cv = ctx.cover(rec, slot, days);
   c -= cv.part * 30;
@@ -168,6 +210,8 @@ function weekCost(mains, days) {
   let c = 0;
   if (n('ryba') < 1) c += 45; if (n('ryba') > 2 * w) c += 25;
   if (n('strukoviny') < 1) c += 35;
+  const soups = mains.filter(r => r && r.soup).length; // one or two soups a week
+  if (soups < Math.floor(w)) c += 45; c += Math.max(0, soups - 2 * w) * 25;
   c += Math.max(0, n('sladke') - w) * 30;
   c += Math.max(0, n('maso') - 2 * w) * 30 + Math.max(0, n('hydina') - 2 * w) * 15;
   if (mains.filter(r => r && !['maso', 'hydina', 'ryba'].includes(r.main)).length < 2) c += 20;
@@ -416,7 +460,7 @@ export function ownRecipe(id, d) {
   const ing = (Array.isArray(d.ing) ? d.ing : []).map(x => [x.f, +x.g]).filter(([f, g]) => FOODS.has(f) && g > 0);
   const slots = String(d.slots || 'OV').replace(/[^RDOV]/g, '') || 'OV', big = /[OV]/.test(slots);
   return {
-    id, own: true, name: String(d.name || 'Recept'), slots, ing, act: +d.act || 20, total: +d.total || +d.act || 30, keep: +d.keep === 3 ? 3 : 2,
+    id, own: true, name: String(d.name || 'Recept'), soup: isSoup(String(d.name || '')), slots, ing, act: +d.act || 20, total: +d.total || +d.act || 30, keep: +d.keep === 3 ? 3 : 2,
     main: topOf(ing, MAIN_OF) || (big ? 'syr' : 'sladke'), side: topOf(ing, SIDE_OF) || 'ine',
     spice: String(d.spice || ''), steps: String(d.steps || '').split('\n').map(s => s.trim()).filter(Boolean), store: '', kid: String(d.kid || ''), text: String(d.text || ''), portions: +d.portions || 4,
   };

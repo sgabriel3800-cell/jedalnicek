@@ -17,6 +17,7 @@ Appka do telefónu pre rodinu: navrhuje celodenný jedálniček pre dvoch dospel
 - **Plán:** každé jedlo sa varí raz na 2 až 3 dni. Raňajky v sobotu a v nedeľu sú na jeden deň a sú to klasiky z panvice, hlavne vajíčka. Plánovač neopakuje jedlá zhruba mesiac, strieda druhy mäsa a prílohy, dá do týždňa rybu a strukoviny, najviac dvakrát červené mäso, nedáva veľa varenia na jeden deň a prednostne použije to, čo je doma.
 - **Rýchla večera** na obrazovke Dnes ponúkne jedlá do 30 minút, keď na dnešný večer ešte nič nie je. Prvé sú tie, na ktoré netreba nakupovať. Recepty s `keep` 1 sa dajú variť len na jeden deň.
 - **Navyše:** proteín alebo čokoľvek mimo plánu si dospelý zapíše na obrazovke Dnes, na jeden deň alebo na každý. O rovnaké kalórie sa mu zmenšia porcie, ktoré ten deň ešte len budú, a podľa toho aj nákup.
+- **Krabičky:** pri každom jedle na viac dní je napísané, koľko krabičiek a akého objemu treba pre koho, v Pláne aj to, koľko ich treba naraz. Objemy, ktoré máte doma, sa zadajú v Nastaveniach.
 - **Nákup** ukazuje konkrétne výrobky a balenia z Kauflandu Slovensko, značka je len pri tých, ktoré sa podarilo overiť.
 - **Hotovo** odráta suroviny zo zásob, odškrtnutie v nákupe ich do zásob pridá.
 - Recepty sú vlastné, písané pre túto appku, bez tuniaka a rybích konzerv. Ďalšie sa pridávajú cez **Recepty → Pridať vlastný**.
@@ -24,6 +25,7 @@ Appka do telefónu pre rodinu: navrhuje celodenný jedálniček pre dvoch dospel
 ## Úpravy kódu
 
 - `kaufland.js` čo presne kúpiť v Kauflande: výrobok, značka a balenie ku každej potravine. Keď Kaufland niečo zmení, stačí upraviť riadok tu.
+- `boxes.js` ako sa ktorý recept balí do krabičiek a koľko miesta zaberú suroviny. Nový recept na 2 a viac dní tu potrebuje riadok.
 - `foods.js` potraviny a ich hodnoty na 100 g, `recipes.js` recepty (množstvá na 4 porcie), `plan.js` výpočty a plánovač bez obrazovky, `app.js` obrazovky, `store.js` databáza.
 - Kontrola receptov a výpočtov: `npm test`.
 - Po každej zmene súborov zvýš `VERSION` v [`sw.js`](sw.js) a `BUILD` v [`app.js`](app.js), aby si telefóny stiahli novú verziu.
@@ -33,7 +35,7 @@ Appka do telefónu pre rodinu: navrhuje celodenný jedálniček pre dvoch dospel
 
 | Cesta | Obsah |
 |---|---|
-| `jedlo_nastavenia/main` | `people` (traja: `name`, `sex` `f`/`m`/`d`, `kg`, `cm`, `age`, `act`, `goal`, `milk` = kcal navyše pri dojčení, voliteľne `custom` kcal), `exclude` (čo sa neje), `banned` (recepty, ktoré sa nenavrhujú) |
+| `jedlo_nastavenia/main` | `people` (traja: `name`, `sex` `f`/`m`/`d`, `kg`, `cm`, `age`, `act`, `goal`, `milk` = kcal navyše pri dojčení, voliteľne `custom` kcal), `exclude` (čo sa neje), `banned` (recepty, ktoré sa nenavrhujú), `boxes` (`sizes` objemy krabičiek v ml, `all` či sa balia aj porcie na prvý deň) |
 | `jedlo_plan/{RRRR-MM-DD_S}` | jedno varenie: `slot` (`R` raňajky, `D` desiata, `O` obed, `L` olovrant, `V` večera), `start`, `days`, `r` (recept), `cooked`, `used` (čo sa odrátalo zo zásob) |
 | `jedlo_zasoby/{potravina}` | `g` gramy, `null` = je toho dosť; `soon` = minúť čo najskôr; veci mimo databázy potravín majú `name` |
 | `jedlo_kosik/{potravina}` | kúpené `g`, alebo vlastná položka `name` a `done` |

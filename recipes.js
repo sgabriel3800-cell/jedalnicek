@@ -2,9 +2,10 @@
 // r(id, name, slots, main, side, [hands-on min, total min], days it keeps, ingredients, seasoning, steps, storing, for the child)
 // slots: R breakfast, D morning and afternoon snack, O lunch, V dinner. What keeps 1 day is offered only for a single day: a quick dinner or a weekend breakfast.
 const LIST = [];
+export const isSoup = name => /poliev|vývar|minestrone|kapustnic|boršč/i.test(name);
 const r = (id, name, slots, main, side, [act, total], keep, ing, spice, steps, store, kid) =>
   LIST.push({
-    id, name, slots, main, side, act, total, keep, spice, steps, store, kid,
+    id, name, slots, main, side, act, total, keep, spice, steps, store, kid, soup: isSoup(name),
     ing: ing.split(',').map(s => { const [f, g] = s.trim().split(' '); return [f, +g]; }),
   });
 
@@ -34,7 +35,7 @@ r('paprikas', 'Kurací paprikáš s cestovinou', 'O', 'hydina', 'cestoviny', [20
     'Zalej vodou, osoľ a pod pokrievkou 25 minút dus.',
     'Smotanu rozmiešaj s múkou, vlej do hrnca a 5 minút povar.',
     'Cestoviny uvar podľa návodu a podávaj s omáčkou.'],
-  'Omáčka 3 dni v chladničke. Cestoviny skladuj zvlášť, aby nenasiakli.',
+  'V chladničke 3 dni. V krabičke daj cestoviny na jednu stranu a omáčku na druhú, aby nenasiakli.',
   'Mäso natrhaj na vlákna a premiešaj s omáčkou, cestoviny nakrájaj.');
 r('burrito', 'Tortilly s kuraťom, fazuľou a kukuricou', 'OV', 'hydina', 'pecivo', [20, 25], 3,
   'kurprsia 350, fazula 240, kukurica 140, paprika 200, cibula 100, passata 200, syr 80, tortilla 480, kyslasmotana 100, olej 15', 'soľ, mletá rasca, sladká paprika, oregano',
@@ -91,7 +92,7 @@ r('bolonske', 'Bolonské špagety s červenou šošovicou', 'OV', 'maso', 'cesto
     'Pridaj mäso a opekaj, kým sa nerozpadne a nezhnedne. Pridaj cesnak.',
     'Prisyp šošovicu, vlej paradajky, passatu a vodu, pridaj bylinky a 25 minút var na miernom ohni.',
     'Špagety uvar podľa návodu a podávaj s omáčkou a parmezánom.'],
-  'Omáčka 3 dni v chladničke, dobre sa mrazí. Špagety skladuj zvlášť.',
+  'V chladničke 3 dni, v krabičke daj omáčku navrch. Samotná omáčka sa dobre mrazí.',
   'Špagety nakrájaj na krátko, parmezán len trochu, je slaný.');
 r('chilli', 'Nepálivé chilli s fazuľou a ryžou', 'OV', 'maso', 'ryza', [20, 40], 3,
   'mlete 350, fazula 360, kukurica 140, paradajkykonz 600, paprika 200, cibula 150, cesnak 10, olej 10, ryza 240, kyslasmotana 80', 'soľ, mletá rasca, sladká paprika, kakao na špičku noža',
@@ -340,6 +341,83 @@ r('tofu-ryza', 'Tofu so zeleninou a ryžou', 'V', 'strukoviny', 'ryza', [20, 30]
     'Vráť tofu, vlej omáčku a minútu prehrej. Podávaj s ryžou.'],
   'Tofu so zeleninou 2 dni v chladničke. Ryžu po uvarení do hodiny schlaď a zjedz do druhého dňa.',
   'Detskú porciu odober pred pridaním sójovej omáčky. Arašidy sú častý alergén.');
+
+/* ---------- soups, filling enough for a whole meal ---------- */
+r('gulasova', 'Gulášová polievka', 'OV', 'maso', 'pecivo', [25, 110], 3,
+  'hovadzie 450, zemiaky 600, paprika 150, cibula 200, mrkva 150, pretlak 40, olej 20, chlieb 240, voda 1300', 'soľ, sladká paprika, rasca, majorán, cesnak',
+  ['Na oleji opeč cibuľu dozlatista, pridaj mäso na malé kocky a opeč ho.',
+    'Odstav, vmiešaj sladkú papriku, rascu a pretlak, zalej vodou a prikryté var 70 minút.',
+    'Pridaj mrkvu, papriku a zemiaky na kocky a var ešte 20 minút, kým nie je všetko mäkké.',
+    'Dochuť majoránom a cesnakom a podávaj s chlebom.'],
+  'V chladničke 3 dni, na druhý deň je lepšia.', 'Mäso natrhaj na vlákna, zemiaky roztlač. Porciu odober pred solením.');
+r('kapustnica', 'Kapustnica so šunkou a zemiakmi', 'OV', 'maso', 'pecivo', [20, 50], 3,
+  'kyslakapusta 600, zemiaky 500, sunka 250, cibula 150, pretlak 40, kyslasmotana 200, olej 25, chlieb 280, voda 1100', 'sladká paprika, rasca, bobkový list, majorán, cesnak',
+  ['Na oleji opeč cibuľu a šunku na kocky.',
+    'Odstav, vmiešaj sladkú papriku a pretlak, pridaj prepláchnutú pokrájanú kapustu, korenie a vodu.',
+    'Var 20 minút, pridaj zemiaky na kocky a var ďalších 15 minút.',
+    'Podávaj so smotanou a chlebom.'],
+  'V chladničke 3 dni, na druhý deň je lepšia. Smotanu pridaj až na tanier.', 'Kapustu nakrájaj nadrobno a nedosáľaj, kapusta aj šunka sú slané.');
+r('borsc', 'Boršč s hovädzím a kyslou smotanou', 'OV', 'maso', 'pecivo', [25, 110], 3,
+  'hovadzie 400, cvikla 400, kapusta 300, zemiaky 400, mrkva 150, cibula 150, pretlak 30, olej 20, kyslasmotana 150, chlieb 240, voda 1200', 'soľ, čierne korenie, bobkový list, ocot, cesnak',
+  ['Mäso na kocky var s bobkovým listom 70 minút.',
+    'Na oleji 10 minút dus cibuľu, mrkvu a nastrúhanú cviklu s pretlakom a lyžicou octu.',
+    'K mäsu pridaj zemiaky a kapustu na rezance, po 10 minútach aj cviklu a var ešte 10 minút.',
+    'Dochuť cesnakom a podávaj so smotanou a chlebom.'],
+  'V chladničke 3 dni, smotanu pridaj až na tanier.', 'Mäso natrhaj na vlákna, zeleninu roztlač.');
+r('kokosova', 'Kokosová polievka s kuraťom a rezancami', 'OV', 'hydina', 'cestoviny', [20, 30], 2,
+  'kurprsia 400, kokosmlieko 400, mrkva 200, sampinony 200, paprika 150, cestoviny 180, cesnak 10, olej 10, voda 700', 'zázvor, sójová omáčka, citrón',
+  ['Rezance uvar zvlášť a sceď.',
+    'Na oleji krátko opeč cesnak a zázvor, pridaj mäso na tenké prúžky a opekaj 4 minúty.',
+    'Pridaj mrkvu, papriku a huby na tenké plátky, zalej vodou a kokosovým mliekom a var 10 minút.',
+    'Dochuť sójovou omáčkou a citrónom a nalej na rezance.'],
+  'V chladničke 2 dni, rezance skladuj zvlášť.', 'Porciu odober pred sójovou omáčkou. Mäso aj zeleninu nakrájaj nadrobno.');
+r('rybacia', 'Krémová rybacia polievka so zemiakmi', 'OV', 'ryba', 'pecivo', [15, 35], 2,
+  'treska 500, zemiaky 600, por 200, mrkva 150, smotana 200, mlieko 300, maslo 25, chlieb 200, voda 600', 'soľ, kôpor, bobkový list, čierne korenie',
+  ['Na masle 5 minút dus pór a mrkvu.',
+    'Pridaj zemiaky na kocky, bobkový list a vodu a 15 minút var.',
+    'Vlej mlieko a smotanu, pridaj rozmrazenú rybu na kúsky a 5 minút ju nechaj slabo vrieť.',
+    'Posyp kôprom a podávaj s chlebom.'],
+  'V chladničke 2 dni, zohrievaj pomaly, nech nezovrie.', 'Rybu rozober a skontroluj kosti, zemiaky roztlač.');
+r('paradajkova', 'Paradajková polievka s ryžou a syrom', 'OV', 'syr', 'pecivo', [15, 35], 2,
+  'passata 1000, ryza 160, mrkva 150, cibula 150, olej 30, kyslasmotana 100, syr 120, chlieb 160, voda 800', 'soľ, bazalka, oregano, cesnak',
+  ['Na oleji opeč cibuľu a nastrúhanú mrkvu.',
+    'Pridaj passatu, vodu a bylinky, po zovretí nasyp ryžu a var 18 minút.',
+    'Vmiešaj smotanu a na tanieri posyp syrom. Podávaj s chlebom.'],
+  'Je v nej ryža: po uvarení ju do hodiny schlaď a zjedz do druhého dňa.', 'Chlieb nalám do polievky. Osoľ až po odobratí porcie.');
+r('cesnakova', 'Cesnaková polievka so syrom a krutónmi', 'V', 'syr', 'pecivo', [15, 30], 2,
+  'zemiaky 600, cesnak 40, vajcia 220, syr 150, chlieb 280, olej 25, voda 1200', 'soľ, rasca, majorán, petržlenová vňať',
+  ['Zemiaky na malé kocky var vo vode s rascou 15 minút.',
+    'Pridaj pretlačený cesnak a za stáleho miešania vlej rozšľahané vajcia. Ešte 3 minúty var.',
+    'Chlieb na kocky opeč na oleji dochrumkava.',
+    'Podávaj so syrom a krutónmi.'],
+  'Polievka 2 dni v chladničke, krutóny skladuj v suchu.', 'Krutóny sú tvrdé, daj radšej mäkký chlieb.');
+r('karfiolova', 'Karfiolová polievka s vajcom', 'V', 'syr', 'pecivo', [15, 35], 3,
+  'karfiol 700, zemiaky 300, mrkva 150, vajcia 165, smotana 200, muka 30, maslo 30, chlieb 280, voda 1100', 'soľ, muškátový oriešok, petržlenová vňať',
+  ['Na masle osmaž múku, zalej vodou a rozšľahaj dohladka.',
+    'Pridaj mrkvu a zemiaky na kocky, po 8 minútach karfiol na ružičky a var ďalších 10 minút.',
+    'Za stáleho miešania vlej rozšľahané vajcia, 3 minúty povar a pridaj smotanu.',
+    'Posyp vňaťou a podávaj s chlebom.'],
+  'V chladničke 3 dni.', 'Zeleninu roztlač vidličkou.');
+r('brokolicova', 'Krémová brokolicová polievka so syrom', 'V', 'syr', 'pecivo', [15, 30], 3,
+  'brokolica 800, zemiaky 300, cibula 100, smotana 150, syr 120, olej 20, chlieb 280, voda 900', 'soľ, muškátový oriešok, cesnak',
+  ['Na oleji opeč cibuľu, pridaj zemiaky na malé kocky a vodu a var 10 minút.',
+    'Pridaj brokolicu a cesnak a var ešte 7 minút.',
+    'Vlej smotanu, pridaj nastrúhaný syr a rozmixuj dohladka. Podávaj s opečeným chlebom.'],
+  'V chladničke 3 dni.', 'Polievku nechaj vychladnúť a nalám do nej chlieb. Osoľ až po odobratí porcie.');
+r('sosovicova-polievka', 'Šošovicová polievka so zeleninou', 'V', 'strukoviny', 'pecivo', [15, 50], 3,
+  'sosovica 280, zemiaky 300, mrkva 200, zeler 100, cibula 100, olej 30, kyslasmotana 80, chlieb 200, voda 1400', 'soľ, majorán, bobkový list, cesnak, ocot',
+  ['Na oleji opeč cibuľu, mrkvu a zeler na kocky.',
+    'Pridaj prepláchnutú šošovicu, bobkový list a vodu a var 25 minút.',
+    'Pridaj zemiaky na kocky a var ešte 15 minút.',
+    'Dochuť majoránom, cesnakom a trochou octu. Podávaj so smotanou a chlebom.'],
+  'V chladničke 3 dni, zhustne, pri zohrievaní pridaj vodu.', 'Šošovicu a zeleninu roztlač vidličkou.');
+r('cicerova', 'Cícerová polievka so špenátom a cestovinou', 'V', 'strukoviny', 'cestoviny', [15, 35], 3,
+  'cicer 480, spenat 200, paradajkykonz 400, cestoviny 180, mrkva 150, cibula 100, olej 30, parmezan 50, voda 1100', 'soľ, rozmarín, cesnak, čierne korenie',
+  ['Na oleji opeč cibuľu a mrkvu, pridaj cesnak a rozmarín.',
+    'Pridaj paradajky, cícer a vodu a 10 minút var.',
+    'Nasyp cestoviny a var podľa návodu, posledné 2 minúty so špenátom.',
+    'Podávaj s parmezánom.'],
+  'V chladničke 3 dni. Cestoviny nasiaknu, pri zohrievaní pridaj vodu.', 'Cícer roztlač, cestoviny nakrájaj.');
 
 /* ---------- lunch and dinner: Slovak classics ---------- */
 r('rezen-rura', 'Kurací rezeň z rúry so zemiakovou kašou', 'O', 'hydina', 'zemiaky', [25, 50], 2,

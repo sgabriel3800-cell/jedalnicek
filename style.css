@@ -75,6 +75,8 @@ html:has(.gate:not([hidden])),html:has(.gate:not([hidden])) body{background:var(
 .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .seg{display:grid;grid-template-columns:1fr 1fr;background:var(--soft);border-radius:12px;padding:4px}
 .seg3{grid-template-columns:repeat(3,1fr)}
+.seg4{grid-template-columns:repeat(4,1fr)}
+.seg4 label{font-size:15px}
 .seg input,.chips input{position:absolute;opacity:0;pointer-events:none}
 .seg label{display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;border-radius:9px;font-weight:600;cursor:pointer;line-height:1.2}
 .seg input:checked+label{background:var(--bg);box-shadow:0 1px 3px rgb(0 0 0/.18)}
@@ -117,6 +119,8 @@ html:has(.gate:not([hidden])),html:has(.gate:not([hidden])) body{background:var(
 .cook{flex:none;min-height:44px;padding:0 14px;border:2px solid var(--beett);border-radius:22px;background:none;color:var(--beett);font-weight:800;font-size:15px}
 .cook.on{border-color:transparent;color:var(--ok);padding:0 4px;display:flex;align-items:center;gap:4px}
 .cook.on svg{width:18px;height:18px;stroke-width:3}
+.wbox:not(:empty){background:var(--soft);border-radius:14px;padding:14px 16px;margin-top:18px}
+.boxes td:last-child{font-weight:800}
 .xplus{margin-top:10px}
 .note{background:var(--soft);border-radius:14px;padding:14px 16px;margin-top:18px;display:grid;gap:10px}
 .note .drow{margin:0}
@@ -211,4 +215,4 @@ dialog::backdrop{background:rgb(0 0 0/.5)}
 .oprev:empty{display:none}
 .oprev .bad{color:var(--red);font-weight:600}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
-@media (max-width:359px){.plates{gap:8px}.plate{--s:calc(var(--w)*.8)}.plates em{font-size:13px}}
+@media (max-width:359px){.seg4 label{font-size:13px}.plates{gap:8px}.plate{--s:calc(var(--w)*.8)}.plates em{font-size:13px}}
