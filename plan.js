@@ -210,12 +210,32 @@ function weekCost(mains, days) {
   let c = 0;
   if (n('ryba') < 1) c += 45; if (n('ryba') > 2 * w) c += 25;
   if (n('strukoviny') < 1) c += 35;
-  const soups = mains.filter(r => r && r.soup).length; // one or two soups a week
-  if (soups < Math.floor(w)) c += 45; c += Math.max(0, soups - 2 * w) * 25;
   c += Math.max(0, n('sladke') - w) * 30;
   c += Math.max(0, n('maso') - 2 * w) * 30 + Math.max(0, n('hydina') - 2 * w) * 15;
   if (mains.filter(r => r && !['maso', 'hydina', 'ryba'].includes(r.main)).length < 2) c += 20;
   return c;
+}
+
+// Soup is cooked twice a week, Monday to Sunday. Picks the places for it at random: never two soups on one day, soups that stay count too.
+// Returns { at: set of places, c: cost }.
+export const SOUPS = 2;
+function soupPlaces(gaps, kept, from, to, rnd) {
+  const at = new Set(), busy = [...kept], on = (a, b) => a.start < endOf(b) && b.start < endOf(a); let c = 0;
+  const monday = d => addDays(d, -((toDate(d).getDay() + 6) % 7));
+  for (let w = monday(from); w <= to; w = addDays(w, 7)) {
+    const a = w < from ? from : w, z = addDays(w, 6) > to ? to : addDays(w, 6), inWeek = b => b.start >= w && b.start < addDays(w, 7);
+    // A part of a week gets its share, seven days always give two.
+    let want = Math.min(SOUPS - kept.filter(inWeek).length, Math.round(SOUPS * (diffDays(a, z) + 1) / 7));
+    const free = gaps.filter(g => MAINS.includes(g.slot) && g.start >= a && g.start <= z).map(g => [rnd(), g]).sort((x, y) => x[0] - y[0]);
+    for (const [, g] of free) {
+      if (want <= 0) break;
+      if (busy.some(b => on(b, g))) continue;
+      if (busy.some(b => endOf(b) === g.start || endOf(g) === b.start)) c += 10; // better with a break between them
+      at.add(g); busy.push(g); want--;
+    }
+    c += Math.max(0, want) * 80;
+  }
+  return { at, c };
 }
 
 export const allowed = (rec, exclude, banned) => !banned.includes(rec.id) && !rec.ing.some(([id]) => exclude.includes(id));
@@ -254,14 +274,15 @@ export function plan({ from, to, batches, recipes, people, stock = new Map(), ex
   }
   gaps.sort((a, b) => MAINS.includes(b.slot) - MAINS.includes(a.slot) || (a.start < b.start ? -1 : a.start > b.start ? 1 : 0));
   const near = addDays(from, -30), past = keep.filter(b => endOf(b) > near).map(b => ({ b, rec: byId.get(b.r) }));
+  const soupKept = past.filter(x => x.rec && x.rec.soup && MAINS.includes(x.b.slot)).map(x => x.b);
   let best = null;
   for (let t = 0; t < (gaps.length ? tries : 0); t++) {
-    const placed = [...past], picks = []; let sum = 0;
+    const placed = [...past], picks = [], soup = soupPlaces(gaps, soupKept, from, to, rnd); let sum = soup.c;
     const used = new Set(); // food at home that should be used first counts once
     for (const g of gaps) {
       let top = null, topC = Infinity, real = 0; const near = around(placed, g.start, g.days), work = !weekend(g.start);
-      for (const rec of pool) {
-        if (!fits(rec, g.slot) || rec.keep < g.days) continue;
+      const can = pool.filter(rec => fits(rec, g.slot) && rec.keep >= g.days), kind = MAINS.includes(g.slot) ? can.filter(rec => !!rec.soup === soup.at.has(g)) : can;
+      for (const rec of kind.length ? kind : can) {
         let c = cost(rec, g.slot, g.start, g.days, near, ctx, work);
         for (const id of ctx.cover(rec, g.slot, g.days).have) if (used.has(id)) c += 22;
         const j = c + rnd() * 18;

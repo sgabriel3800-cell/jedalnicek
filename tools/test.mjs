@@ -206,12 +206,19 @@ test('a daily protein shake: less is bought, portions of a cooking add up to all
   assert.ok(d[0].per[1].kcal - d[1].per[1].kcal > 90 && Math.abs(d[0].per[0].kcal - d[1].per[0].kcal) < 1);
 });
 
-test('soups: enough of them, in every week, never two at once', () => {
+test('soups: cooked twice a week, never two at once', () => {
   const soups = RECIPES.filter(r => r.soup); assert.ok(soups.length >= 17 && soups.every(r => /[OV]/.test(r.slots)), String(soups.length));
-  for (let s = 1; s <= 10; s++) {
-    const l = gen({ rnd: seeded(s), tries: 30 }).set.filter(b => byId.get(b.r).soup); assert.ok(l.length >= 1 && l.length <= 3, `${s}: ${l.map(b => b.r)}`);
-    for (const d of days(from, 7)) assert.ok(l.filter(b => b.start <= d && d < P.endOf(b)).length <= 1, d);
+  const isSoup = b => 'OV'.includes(b.slot) && byId.get(b.r).soup, apart = l => days(from, 30).every(d => l.filter(b => b.start <= d && d < P.endOf(b)).length <= 1);
+  for (let s = 0; s < 14; s++) { // one week starting on any day, and two weeks
+    const start = P.addDays(from, s % 7), n = s < 7 ? 7 : 14, l = gen({ from: start, to: P.addDays(start, n - 1), rnd: seeded(s + 1), tries: 20 }).set.filter(isSoup);
+    assert.equal(l.length, n / 7 * 2, `${start} ${n}: ${l.map(b => b.r)}`); assert.ok(apart(l)); assert.equal(new Set(l.map(b => b.r)).size, l.length);
   }
+  // Week after week, planned on a Friday: each calendar week has two.
+  let all = []; for (let w = 0; w < 4; w++) { const f = P.addDays('2027-01-08', w * 7); all = all.concat(gen({ from: f, to: P.addDays(f, 6), batches: all, rnd: seeded(w + 30), tries: 20 }).set); }
+  for (let w = 1; w < 4; w++) { const m = P.addDays(from, w * 7); assert.equal(all.filter(b => isSoup(b) && b.start >= m && b.start < P.addDays(m, 7)).length, 2, m); }
+  // Soups that are already cooked count; without any soup allowed the plan is still full.
+  const old = [{ id: P.batchId(from, 'O'), slot: 'O', start: from, days: 3, r: 'gulasova', cooked: true }], more = gen({ batches: old, tries: 20 }).set; assert.equal(more.filter(isSoup).length, 1); assert.ok(apart([...old, ...more.filter(isSoup)]));
+  const none = gen({ banned: soups.map(r => r.id), tries: 5 }).set; assert.ok(!none.some(isSoup)); assert.ok(none.filter(b => 'OV'.includes(b.slot)).length >= 5);
 });
 
 test('boxes: every meal for several days has its layout and sensible sizes', () => {
