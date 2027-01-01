@@ -6,6 +6,8 @@ import { SHOP } from '../kaufland.js';
 import { RECIPES } from '../recipes.js';
 import { SIZES, fit, hasLayout, layoutOf, readSizes } from '../boxes.js';
 import * as P from '../plan.js';
+import { readFileSync } from 'node:fs';
+import { access, dayMap, news, readKey, send, tryKey } from '../push.js';
 
 const people = [
   { name: 'Žena', sex: 'f', kg: 70, cm: 168, age: 30, act: 1.4, goal: 1 },
@@ -294,4 +296,50 @@ test('amounts in words', () => {
   assert.equal(n(P.packText('uhorky', P.packed('uhorky', 100))), '670 g');
   assert.equal(n(P.packText('vajcia', P.packed('vajcia', 330))), '10 ks');
   assert.equal(n(P.amount('cesnak', 25)), '5 strúčikov (25 g)');
+});
+
+const nm = id => byId.get(id).name, opt = { today: '2027-01-04', who: 'Jana', name: nm };
+const pb = (start, slot, r, n = 3) => ({ id: P.batchId(start, slot), start, slot, days: n, r });
+test('notices: what is said about a change of the plan', () => {
+  const a = [pb('2027-01-03', 'O', 'gulas'), pb('2027-01-04', 'V', 'dal', 2)], m = dayMap(a, '2027-01-04');
+  assert.deepEqual(m, { '2027-01-04|O': 'gulas', '2027-01-05|O': 'gulas', '2027-01-04|V': 'dal', '2027-01-05|V': 'dal' });
+  assert.equal(news(m, m, opt), null); assert.equal(news(m, { ...m }, { ...opt, gen: { from: '2027-01-04', to: '2027-01-10' } }), null);
+  assert.deepEqual(news(m, dayMap([a[0], pb('2027-01-04', 'V', 'minestrone', 2)], '2027-01-04'), opt),
+    { title: 'Zmena v jedálničku (Jana)', body: 'Večera po 4. 1. – ut 5. 1.: Minestrone s fazuľou a cestovinou', day: '2027-01-04' });
+  assert.equal(news(m, dayMap([a[1]], '2027-01-04'), { ...opt, today: '2027-01-05', who: '' }).body, 'Obed ut 5. 1.: zatiaľ nič');
+  assert.equal(news(m, {}, { ...opt, today: '2027-01-06' }), null); // only the past differs
+  const g = news(m, dayMap([pb('2027-01-11', 'O', 'chilli')], '2027-01-04'), { ...opt, gen: { from: '2027-01-11', to: '2027-01-17' } });
+  assert.deepEqual(g, { title: 'Nový jedálniček (Jana)', body: 'Naplánované dni: po 11. 1. – ne 17. 1.', day: '2027-01-11' });
+  const many = news({}, dayMap(['R', 'D', 'O', 'L', 'V'].map(s => pb('2027-01-05', s, 'dal')), '2027-01-04'), opt); assert.equal(many.body.split('\n').length, 4); assert.match(many.body, /Ďalšie zmeny: 2$/);
+});
+
+test('notices: the key is checked, signed for and used; nothing but sending is asked for', async () => {
+  const { privateKey, publicKey } = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
+  const pem = `-----BEGIN PRIVATE KEY-----\n${Buffer.from(await crypto.subtle.exportKey('pkcs8', privateKey)).toString('base64').replace(/(.{64})/g, '$1\n')}\n-----END PRIVATE KEY-----\n`;
+  const file = { type: 'service_account', project_id: 'demo', private_key_id: 'k1', private_key: pem, client_email: 'hlasenia@demo.iam.gserviceaccount.com' };
+  assert.match(readKey('abc', 'demo').err, /nie je súbor/); assert.match(readKey(JSON.stringify(file), 'iny').err, /inému projektu/);
+  assert.match(readKey(JSON.stringify({ ...file, client_email: 'firebase-adminsdk-x@demo.iam.gserviceaccount.com' }), 'demo').err, /hlavný kľúč/);
+  const { key } = readKey(JSON.stringify(file), 'demo'), calls = [], real = globalThis.fetch; let answer = [200, {}];
+  globalThis.fetch = async (url, o) => { calls.push([String(url), o]); return String(url).includes('oauth2') ? Response.json({ access_token: 'T', expires_in: 3600 }) : Response.json(answer[1], { status: answer[0] }); };
+  try {
+    assert.equal(await send(key, 'demo', 'F1', { title: 'A', body: 'B', day: '2027-01-04', tag: 'z' }), 'ok');
+    const [h, c, s] = calls[0][1].body.get('assertion').split('.'), un = x => Buffer.from(x, 'base64url');
+    assert.ok(await crypto.subtle.verify('RSASSA-PKCS1-v1_5', publicKey, un(s), new TextEncoder().encode(`${h}.${c}`)));
+    const claims = JSON.parse(un(c)); assert.equal(claims.scope, 'https://www.googleapis.com/auth/firebase.messaging'); assert.equal(claims.iss, file.client_email); assert.ok(claims.exp - claims.iat <= 3600);
+    assert.equal(calls[1][0], 'https://fcm.googleapis.com/v1/projects/demo/messages:send'); assert.equal(calls[1][1].headers.authorization, 'Bearer T');
+    assert.deepEqual(JSON.parse(calls[1][1].body).message.data, { title: 'A', body: 'B', day: '2027-01-04', tag: 'z' }); assert.equal(JSON.parse(calls[1][1].body).message.fid, 'F1');
+    answer = [404, {}]; assert.equal(await send(key, 'demo', 'F2', { title: 'A' }), 'gone'); assert.equal(calls.length, 3); // one access for more messages
+    answer = [403, { error: { message: 'no' } }]; await assert.rejects(tryKey(key, 'demo'), { code: 403 }); assert.equal(JSON.parse(calls[3][1].body).validateOnly, true);
+  } finally { globalThis.fetch = real; }
+});
+
+test('notices: the service worker always shows something and opens the plan', async () => {
+  const on = {}, shown = [], opened = [], posted = []; let wins = [];
+  const self = { addEventListener: (k, f) => { on[k] = f; }, registration: { scope: 'https://x.test/jedalnicek/', showNotification: async (t, o) => shown.push([t, o]) }, clients: { matchAll: async () => wins, openWindow: async u => opened.push(u) } };
+  new Function('self', 'location', 'caches', readFileSync(new URL('../sw.js', import.meta.url), 'utf8'))(self, { origin: 'https://x.test' }, {});
+  const fire = async (k, e) => { let p; on[k]({ ...e, waitUntil: x => { p = x; } }); await p; };
+  await fire('push', { data: { json: () => ({ data: { title: 'T', body: 'B', day: '2027-01-11', tag: 'z1' } }) } }); assert.equal(shown[0][0], 'T'); assert.equal(shown[0][1].tag, 'z1');
+  await fire('push', { data: null }); assert.ok(shown[1][0] && shown[1][1].body);
+  const n = { close() {}, data: shown[0][1].data }; await fire('notificationclick', { notification: n }); assert.deepEqual(opened, ['https://x.test/jedalnicek/?d=2027-01-11#plan']);
+  let focus = 0; wins = [{ postMessage: m => posted.push(m), focus: async () => { focus++; } }]; await fire('notificationclick', { notification: n }); assert.deepEqual(posted, [{ plan: '2027-01-11' }]); assert.equal(focus, 1); assert.equal(opened.length, 1);
 });

@@ -4,15 +4,18 @@ import {
   signInWithEmailAndPassword, signOut, onAuthStateChanged, updateProfile, sendPasswordResetEmail,
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager, memoryLocalCache,
   doc, collection, setDoc, deleteDoc, onSnapshot, writeBatch, increment,
-  runTransaction, getDocsFromServer, waitForPendingWrites
+  runTransaction, getDocsFromServer, waitForPendingWrites,
+  getMessaging, register, onRegistered, unregister
 } from './vendor/firebase.js';
 import { firebaseConfig } from './firebase-config.js';
 
 export const configured = !!(firebaseConfig && firebaseConfig.apiKey && firebaseConfig.projectId);
 
-let fa, fs;
+export const project = firebaseConfig && firebaseConfig.projectId;
+
+let app, fa, fs;
 export function init() {
-  const app = initializeApp(firebaseConfig);
+  app = initializeApp(firebaseConfig);
   fa = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] });
   try {
     // Offline cache in the phone: data shows instantly and changes made offline are sent later.
@@ -72,4 +75,19 @@ export const auth = {
   reset: email => sendPasswordResetEmail(fa, email),
   setName: name => updateProfile(fa.currentUser, { displayName: name }),
   current: () => fa.currentUser,
+};
+
+// Notices on this phone. On an iPhone only in the app on the home screen, from iOS 16.4.
+export const push = {
+  can: () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window,
+  // Signs this phone up and resolves to its id. fresh: throws the old sign-up away first, when it stopped working.
+  async on(reg, fresh) {
+    const m = getMessaging(app);
+    if (fresh) { await unregister(m).catch(() => {}); const s = await reg.pushManager.getSubscription(); if (s) await s.unsubscribe().catch(() => {}); }
+    return new Promise((ok, no) => {
+      onRegistered(m, ok); setTimeout(no, 25000, new Error('timeout'));
+      register(m, { serviceWorkerRegistration: reg, ...(firebaseConfig.vapidKey ? { vapidKey: firebaseConfig.vapidKey } : {}) }).catch(no);
+    });
+  },
+  off: () => unregister(getMessaging(app)),
 };

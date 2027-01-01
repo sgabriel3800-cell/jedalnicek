@@ -1,2 +1,5 @@
 node_modules/
 .DS_Store
+# keys from Google Cloud must never get here
+*adminsdk*.json
+rodinny-rozpocet-*.json

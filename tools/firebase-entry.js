@@ -9,3 +9,4 @@ export {
   doc, collection, setDoc, deleteDoc, onSnapshot, writeBatch, increment,
   runTransaction, getDocsFromServer, waitForPendingWrites
 } from 'firebase/firestore';
+export { getMessaging, register, onRegistered, unregister } from 'firebase/messaging';

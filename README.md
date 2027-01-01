@@ -18,6 +18,7 @@ Appka do telefónu pre rodinu: navrhuje celodenný jedálniček pre dvoch dospel
 - **Rýchla večera** na obrazovke Dnes ponúkne jedlá do 30 minút, keď na dnešný večer ešte nič nie je. Prvé sú tie, na ktoré netreba nakupovať. Recepty s `keep` 1 sa dajú variť len na jeden deň.
 - **Navyše:** proteín alebo čokoľvek mimo plánu si dospelý zapíše na obrazovke Dnes, na jeden deň alebo na každý. O rovnaké kalórie sa mu zmenšia porcie, ktoré ten deň ešte len budú, a podľa toho aj nákup.
 - **Krabičky:** pri každom jedle na viac dní je napísané, koľko krabičiek a akého objemu treba pre koho, v Pláne aj to, koľko ich treba naraz. Objemy, ktoré máte doma, sa zadajú v Nastaveniach.
+- **Hlásenia:** keď niekto zmení jedálniček alebo navrhne nový, druhému telefónu príde hlásenie. Zmeny urobené krátko po sebe prídu ako jedno, vrátená zmena sa nehlási. Zapína sa v Nastaveniach na každom telefóne zvlášť, na iPhone len v appke pridanej na plochu (iOS 16.4 a novší).
 - **Nákup** ukazuje konkrétne výrobky a balenia z Kauflandu Slovensko, značka je len pri tých, ktoré sa podarilo overiť.
 - **Hotovo** odráta suroviny zo zásob, odškrtnutie v nákupe ich do zásob pridá.
 - Recepty sú vlastné, písané pre túto appku, bez tuniaka a rybích konzerv. Ďalšie sa pridávajú cez **Recepty → Pridať vlastný**.
@@ -26,6 +27,7 @@ Appka do telefónu pre rodinu: navrhuje celodenný jedálniček pre dvoch dospel
 
 - `kaufland.js` čo presne kúpiť v Kauflande: výrobok, značka a balenie ku každej potravine. Keď Kaufland niečo zmení, stačí upraviť riadok tu.
 - `boxes.js` ako sa ktorý recept balí do krabičiek a koľko miesta zaberú suroviny. Nový recept na 2 a viac dní tu potrebuje riadok.
+- `push.js` text hlásenia a jeho odoslanie cez Firebase Cloud Messaging. Server netreba: správu pošle telefón, ktorý zmenu urobil. Použije na to kľúč účtu služby s jedinou rolou *Firebase Cloud Messaging API Admin*, ktorý sa vkladá v appke a je uložený iba v databáze. **Kľúč nikdy nepatrí do tohto repozitára.**
 - `foods.js` potraviny a ich hodnoty na 100 g, `recipes.js` recepty (množstvá na 4 porcie), `plan.js` výpočty a plánovač bez obrazovky, `app.js` obrazovky, `store.js` databáza.
 - Kontrola receptov a výpočtov: `npm test`.
 - Po každej zmene súborov zvýš `VERSION` v [`sw.js`](sw.js) a `BUILD` v [`app.js`](app.js), aby si telefóny stiahli novú verziu.
@@ -41,3 +43,5 @@ Appka do telefónu pre rodinu: navrhuje celodenný jedálniček pre dvoch dospel
 | `jedlo_kosik/{potravina}` | kúpené `g`, alebo vlastná položka `name` a `done` |
 | `jedlo_navyse/{id}` | zjedené mimo plánu: `who` (0 alebo 1, poradie v `people`), `name`, `kcal`, `p`, `day`, `from` (od ktorého jedla sa zmenšia porcie), pri `daily` aj `to`, `skip`, `first` |
 | `jedlo_recepty/{id}` | vlastný recept: `name`, `slots`, `ing` (na 4 porcie), `steps`, `text`, `portions`, `keep`, `total` |
+| `jedlo_telefony/{id}` | telefón, ktorý dostáva hlásenia: `name`, `at`; `id` je Firebase Installation ID |
+| `jedlo_nastavenia/hlasenia` | kľúč na posielanie hlásení: `email`, `pem`, `kid` |

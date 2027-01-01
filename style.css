@@ -215,4 +215,13 @@ dialog::backdrop{background:rgb(0 0 0/.5)}
 .oprev:empty{display:none}
 .oprev .bad{color:var(--red);font-weight:600}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.warn{background:var(--soft);border-radius:14px;padding:12px 16px;font-weight:700}
+.good{display:flex;align-items:center;gap:8px;font-weight:700}
+.good svg{width:20px;height:20px;stroke-width:3;color:var(--ok)}
+#pbox>*+*{margin-top:12px}
+#pbox .stepl a{font-weight:700;color:var(--beett)}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+.filebtn{display:inline-flex;align-items:center;position:relative;overflow:hidden}
+.filebtn input{position:absolute;inset:0;opacity:0;font-size:60px}
+.filebtn:focus-within{outline:3px solid var(--beet);outline-offset:2px}
 @media (max-width:359px){.seg4 label{font-size:13px}.plates{gap:8px}.plate{--s:calc(var(--w)*.8)}.plates em{font-size:13px}}

@@ -1,11 +1,12 @@
-import { configured, init, db, auth } from './store.js';
+import { configured, init, db, auth, push, project } from './store.js';
 import { FOODS, DEPTS, COMMON } from './foods.js';
 import { RECIPES } from './recipes.js';
 import { SIZES, readSizes } from './boxes.js';
 import * as P from './plan.js';
+import { access, dayMap, news, readKey, send, tryKey } from './push.js';
 
 // Shown in Nastavenia; keep equal to the number in sw.js VERSION.
-const BUILD = 8;
+const BUILD = 9;
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -23,8 +24,8 @@ const X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L
 const PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 
 /* ---------- data: everything is shared by both phones ---------- */
-const C = { plan: 'jedlo_plan', stock: 'jedlo_zasoby', cart: 'jedlo_kosik', own: 'jedlo_recepty', extra: 'jedlo_navyse' }, SET = 'jedlo_nastavenia/main';
-const S = { plan: [], stock: new Map(), cart: new Map(), own: [], extra: [], set: null }, got = {};
+const C = { plan: 'jedlo_plan', stock: 'jedlo_zasoby', cart: 'jedlo_kosik', own: 'jedlo_recepty', extra: 'jedlo_navyse', phones: 'jedlo_telefony' }, SET = 'jedlo_nastavenia/main', KEY = 'jedlo_nastavenia/hlasenia';
+const S = { plan: [], stock: new Map(), cart: new Map(), own: [], extra: [], phones: [], key: null, set: null }, got = {};
 let me = null, subs = [], day = today(), last = day, wstart = day, snacks = false;
 let recs = RECIPES, recBy = new Map(RECIPES.map(r => [r.id, r]));
 const SID = new Set(P.SLOTS.map(s => s.id)), DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -59,6 +60,12 @@ function startData() {
     recs = [...S.own, ...RECIPES]; recBy = new Map(recs.map(r => [r.id, r]));
   });
   col('extra', ds => { S.extra = ds.map(d => ({ ...d.data(), id: d.id })).filter(x => (x.who === 0 || x.who === 1) && DAY.test(x.day) && x.kcal > 0); });
+  col('phones', ds => { S.phones = ds.map(d => ({ id: d.id, ...d.data() })); setTimeout(newsReady); });
+  subs.push(db.doc(KEY).onSnapshot(s => {
+    const x = s.exists ? s.data() : null; S.key = x && x.pem && x.email ? x : null;
+    if (s.exists || !s.metadata || !s.metadata.fromCache) got.key = true;
+    setTimeout(newsReady); render();
+  }, err));
   subs.push(db.doc(SET).onSnapshot(s => {
     S.set = s.exists ? s.data() : null;
     // A missing document may only mean that the phone is offline and has not read it yet.
@@ -71,13 +78,14 @@ function stopData() { subs.forEach(f => f()); subs = []; for (const k of Object.
 
 // Writes changes of the plan in one step; returns a function that takes them back.
 const clean = b => { const { id, ...d } = b; for (const k of Object.keys(d)) if (d[k] === undefined) delete d[k]; return d; };
-function writePlan({ set = [], del = [] }) {
+// gen: { from, to } when a whole plan was made.
+function writePlan({ set = [], del = [] }, gen) {
   const ids = new Set([...set.map(b => b.id), ...del]), old = S.plan.filter(b => ids.has(b.id)), at = Date.now();
   const ops = (s, d) => [...d.map(id => ['del', `${C.plan}/${id}`]), ...s.map(b => ['set', `${C.plan}/${b.id}`, { ...clean(b), at }])];
   const go = (s, d) => {
-    const gone = new Set([...d, ...s.map(b => b.id)]);
+    const gone = new Set([...d, ...s.map(b => b.id)]), before = S.plan;
     S.plan = [...S.plan.filter(b => !gone.has(b.id)), ...s]; render();
-    db.batch(ops(s, d)).catch(fail);
+    db.batch(ops(s, d)).catch(fail); noteChange(before, gen);
   };
   const dd = del.filter(id => !set.some(b => b.id === id));
   go(set, dd);
@@ -270,7 +278,7 @@ $('#gform').addEventListener('submit', e => {
   const res = P.plan({ from, to, batches: S.plan, recipes: recs, people: people(), stock: foodStock(), exclude: exclude(), banned: banned() });
   if (!res.set.length) { toast('V týchto dňoch už je všetko naplánované alebo uvarené'); return; }
   const old = P.addDays(today(), -60);
-  const undo = writePlan({ set: res.set, del: [...res.del, ...S.plan.filter(b => b.start < old).map(b => b.id)] });
+  const undo = writePlan({ set: res.set, del: [...res.del, ...S.plan.filter(b => b.start < old).map(b => b.id)] }, { from: res.set.map(b => b.start).sort()[0], to });
   for (const x of S.extra) if ((x.daily ? x.to || today() : x.day) < old) drop(`${C.extra}/${x.id}`);
   wstart = from === P.addDays(today(), 1) && P.SLOTS.some(s => P.batchAt(S.plan, today(), s.id)) ? today() : from;
   location.hash = '#plan'; render(); scrollTo(0, 0);
@@ -565,6 +573,7 @@ function renderSettings() {
   const b = banned().filter(id => recBy.has(id));
   $('#blist').innerHTML = b.length ? `<h3 class="sub">Recepty, ktoré sa nenavrhujú</h3><div class="chipsb">${b.map(id => `<button data-act="ban" data-r="${id}" aria-label="Znova navrhovať: ${esc(recBy.get(id).name)}">${esc(recBy.get(id).name)}${X}</button>`).join('')}</div>` : '';
   if (document.activeElement !== $('#btext')) $('#btext').value = boxOpts().sizes.join(', ');
+  renderPush();
   $('#who').textContent = me ? me.email || '' : '';
 }
 
@@ -573,6 +582,110 @@ $('#bform').addEventListener('submit', e => {
   if (!sizes.length) { toast('Napíš objemy v ml, napríklad 500, 750'); return; }
   document.activeElement.blur(); saveSet({ boxes: { sizes, all: boxOpts().all } }); toast('Uložené, krabičky sú prepočítané');
 });
+
+/* ---------- notices to the other phone ---------- */
+// Kept in this phone only: who uses it, its id for notices, and a change that was not announced yet.
+const mem = {
+  get: k => { try { return JSON.parse(localStorage.getItem('jedlo_' + k)); } catch { return null; } },
+  set: (k, v) => { try { if (v === null) localStorage.removeItem('jedlo_' + k); else localStorage.setItem('jedlo_' + k, JSON.stringify(v)); } catch { /* private window */ } },
+};
+const whoName = () => { const i = mem.get('kto'); return isSet() && (i === 0 || i === 1) ? S.set.people[i].name : ''; };
+const QUIET = 20000; // several changes in a row make one notice, a change taken back makes none
+let newsT, sending = false, pushErr = '', joining = false, checked = false;
+function noteChange(before, gen) {
+  const n = mem.get('zmena') || { tag: 'z' + Date.now().toString(36), before: dayMap(before, today()) };
+  n.after = dayMap(S.plan, today()); n.at = Date.now(); if (gen) n.gen = gen;
+  mem.set('zmena', n); clearTimeout(newsT); newsT = setTimeout(sendNews, QUIET);
+  if (S.key && others().length) access(S.key).catch(() => {}); // ready in case the app is closed right away
+}
+const others = () => S.phones.filter(p => p.id !== mem.get('telefon'));
+const KEYBAD = 'Kľúč na hlásenia nefunguje. Vlož nový podľa návodu.';
+async function sendNews() {
+  clearTimeout(newsT); const n = mem.get('zmena');
+  if (!n || sending || !got.key || !got.phones) return;
+  const to = S.key ? others() : [], m = news(n.before, n.after, { gen: n.gen, today: today(), who: whoName(), name: id => (recBy.get(id) || { name: 'vlastný recept' }).name });
+  if (!to.length || !m || Date.now() - n.at > 2 * 864e5) { mem.set('zmena', null); return; }
+  sending = true; let keep = false;
+  for (const r of await Promise.allSettled(to.map(p => send(S.key, project, p.id, { ...m, tag: n.tag }).then(x => { if (x === 'gone') drop(`${C.phones}/${p.id}`); })))) {
+    if (r.status === 'fulfilled') pushErr = '';
+    else if (r.reason.code >= 400 && r.reason.code < 429) { pushErr = KEYBAD; toast('Hlásenie sa neposlalo, pozri Nastavenia'); } else keep = true; // no connection: tried again later
+  }
+  sending = false; const now = mem.get('zmena');
+  if (now && now.at !== n.at) { if (!keep) { now.before = n.after; now.tag += 'b'; delete now.gen; mem.set('zmena', now); } newsT = setTimeout(sendNews, QUIET); } else if (!keep) mem.set('zmena', null);
+  if (view() === 'nastavenia') renderPush();
+}
+// Everything is read: send what is left from the last time and renew this phone's sign-up.
+function newsReady() {
+  if (!me || !got.key || !got.phones || checked) return;
+  checked = true; sendNews();
+  const id = mem.get('telefon'); if (!id || !push.can()) return;
+  if (Notification.permission !== 'granted') { mem.set('telefon', null); drop(`${C.phones}/${id}`); } else join(!S.phones.some(p => p.id === id)).catch(e => console.warn(e));
+}
+async function join(fresh) {
+  const id = await push.on(await navigator.serviceWorker.ready, fresh), old = mem.get('telefon'), name = whoName();
+  mem.set('telefon', id); if (old && old !== id) drop(`${C.phones}/${old}`);
+  const p = S.phones.find(x => x.id === id); if (!p || p.name !== name) put(`${C.phones}/${id}`, { name, at: Date.now() });
+}
+async function pushOn() {
+  if (!whoName()) { toast('Najprv vyber, kto používa tento telefón'); return; }
+  const ask = Notification.requestPermission(); // must come right after the tap
+  joining = true; renderPush();
+  try {
+    if (await ask === 'granted') { await join(true); toast('Hlásenia sú na tomto telefóne zapnuté'); }
+  } catch (e) { console.warn(e); toast('Zapnutie sa nepodarilo, skús to znova'); } finally { joining = false; renderPush(); }
+}
+function pushOff() {
+  const id = mem.get('telefon'); if (!id) return Promise.resolve();
+  mem.set('telefon', null); S.phones = S.phones.filter(p => p.id !== id);
+  return Promise.allSettled([drop(`${C.phones}/${id}`), push.off()]);
+}
+async function pushTest() {
+  const l = S.phones; toast('Posielam…'); let ok = 0, bad = null;
+  for (const p of l) { try { if (await send(S.key, project, p.id, { title: 'Jedálniček', body: 'Skúšobné hlásenie. Všetko funguje.', day: today(), tag: 'skuska' }) === 'ok') ok++; else drop(`${C.phones}/${p.id}`); } catch (e) { bad = e; } }
+  pushErr = bad && bad.code >= 400 && bad.code < 429 ? KEYBAD : '';
+  toast(ok ? `Odoslané na ${ok} ${ok === 1 ? 'telefón' : ok < 5 ? 'telefóny' : 'telefónov'}` : bad && !bad.code ? 'Nie si pripojený na internet' : 'Hlásenie sa neposlalo'); renderPush();
+}
+const gc = path => `https://console.cloud.google.com/iam-admin/${path}?project=${project}`;
+let pboxHtml = ''; // drawn again only when it differs, so that a file being chosen is not lost
+const pbox = h => { if (h !== pboxHtml) $('#pbox').innerHTML = pboxHtml = h; };
+function renderPush() {
+  const id = mem.get('telefon'), on = !!id && S.phones.some(p => p.id === id), i = mem.get('kto'), names = l => l.map(p => esc(p.name || 'bez mena')).join(', ');
+  let h = '<p class="mute">Keď jeden z vás zmení jedálniček alebo navrhne nový, druhému príde na telefón hlásenie.</p>';
+  if (!isSet() || !got.key) { pbox(h); return; }
+  if (pushErr) h += `<p class="warn">${pushErr}</p>`;
+  if (!S.key || pushErr) h += `<p>Najprv treba raz vložiť kľúč od Googlu, stačí na jednom zariadení. Najlepšie sa to robí na počítači: prihlás sa tam do Google aj do Jedálnička.</p>
+    <ol class="stepl"><li>Otvor <a href="${gc('serviceaccounts/create')}" target="_blank" rel="noopener">vytvorenie účtu na hlásenia</a>, napíš názov <b>hlasenia</b> a ťukni na <b>Create and continue</b>.</li>
+    <li>V poli <b>Select a role</b> vyhľadaj a vyber <b>Firebase Cloud Messaging API Admin</b>, potom <b>Continue</b> a <b>Done</b>.</li>
+    <li>V <a href="${gc('serviceaccounts')}" target="_blank" rel="noopener">zozname účtov</a> otvor účet hlasenia, kartu <b>Keys</b>, <b>Add key → Create new key → JSON → Create</b>. Stiahne sa súbor.</li>
+    <li>Vyber ten súbor tu:</li></ol>
+    <label class="sec filebtn">Vybrať súbor s kľúčom<input type="file" id="kfile" accept=".json,application/json"></label>
+    <p class="hint">Kľúč vie iba posielať hlásenia. Uloží sa do vašej databázy, kam vidíte len vy dvaja. Stiahnutý súbor potom zmaž a nikomu ho neposielaj.</p>`;
+  if (S.key) {
+    h += `<p class="flab">Tento telefón používa</p><div class="seg" role="radiogroup" aria-label="Tento telefón používa">${[0, 1].map(k => `<input type="radio" name="kto" id="kto${k}" value="${k}" ${i === k ? 'checked' : ''}><label for="kto${k}">${esc(S.set.people[k].name)}</label>`).join('')}</div>`;
+    if (!push.can()) h += '<p class="hint">Hlásenia sa dajú zapnúť v Jedálničku otvorenom z plochy iPhonu (Zdieľať → Pridať na plochu), treba iOS 16.4 alebo novší.</p>';
+    else if (Notification.permission === 'denied') h += '<p class="warn">Hlásenia sú v telefóne zakázané. Povoľ ich v iPhone: Nastavenia → Hlásenia → Jedálniček.</p>';
+    else if (!on) h += `<button class="pri" data-act="pushon" ${joining ? 'disabled' : ''}>${joining ? 'Zapínam…' : 'Zapnúť hlásenia na tomto telefóne'}</button>`;
+    else h += `<p class="good">${OK}Na tomto telefóne sú zapnuté.</p>`;
+    if (S.phones.length) h += `<p class="hint">Hlásenia dostáva: ${names(S.phones)}.${S.phones.length < 2 ? ' Zapni ich aj na druhom telefóne.' : ''}</p><p class="btns"><button class="sec" data-act="pushtest">Poslať skúšobné</button>${on ? '<button class="sec" data-act="pushoff">Vypnúť tu</button>' : ''}</p>`;
+  }
+  pbox(h);
+}
+$('#pbox').addEventListener('change', async e => {
+  if (e.target.name === 'kto') {
+    mem.set('kto', +e.target.value); const id = mem.get('telefon'); if (id && S.phones.some(p => p.id === id)) put(`${C.phones}/${id}`, { name: whoName(), at: Date.now() });
+  } else if (e.target.id === 'kfile' && e.target.files[0]) {
+    const { key, err } = readKey(await e.target.files[0].text(), project); e.target.value = '';
+    if (err) { toast(err); return; }
+    toast('Skúšam kľúč…');
+    try { await tryKey(key, project); } catch (x) {
+      console.warn(x); toast(x.code === 403 ? 'Kľúč ešte nemá povolenie posielať. Skontroluj rolu z kroku 2 a skús to o pár minút.' : x.code ? 'Google kľúč neprijal. Vytvor nový.' : 'Nepodarilo sa spojiť s Googlom, skús to znova'); return;
+    }
+    pushErr = ''; S.key = { ...key, at: Date.now() }; put(KEY, S.key); renderPush(); toast('Kľúč je uložený, teraz zapni hlásenia na telefónoch');
+  }
+});
+addEventListener('online', () => sendNews());
+// A tap on a notice opens the plan at the changed day.
+function showPlan(d) { if (DAY.test(d || '')) wstart = d >= today() && d < P.addDays(today(), 7) ? today() : d; if (location.hash === '#plan') route(); else location.hash = '#plan'; }
 
 /* ---------- clicks ---------- */
 const batchBy = id => S.plan.find(b => b.id === id);
@@ -594,6 +707,9 @@ const ACTS = {
   fill: el => fillSlot(el.dataset.slot, el.dataset.day),
   quick: quickDinner,
   extra: el => openExtra(S.extra.find(x => x.id === el.dataset.id)),
+  pushon: () => pushOn(),
+  pushoff: () => { pushOff(); renderPush(); toast('Hlásenia sú na tomto telefóne vypnuté'); },
+  pushtest: () => pushTest(),
   unplan: el => { $('#rdlg').close(); toast('Vynechané z plánu', 'Vrátiť', writePlan({ del: [el.dataset.id] })); },
   place: el => openPlace(recBy.get(el.dataset.r)),
   ban: el => { const id = el.dataset.r, on = banned().includes(id); saveSet({ banned: on ? banned().filter(x => x !== id) : [...banned(), id] }); toast(on ? 'Recept sa bude znova navrhovať' : 'Recept sa už nebude navrhovať'); },
@@ -637,7 +753,7 @@ function route() {
 const show = k => { for (const s of ['boot', 'login', 'app']) $('#s-' + s).hidden = s !== k; };
 addEventListener('hashchange', () => { for (const d of $$('dialog[open]')) d.close(); if (Date.now() - tAt > 400) $('#toast').hidden = true; route(); scrollTo(0, 0); });
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) return;
+  if (document.hidden) { sendNews(); return; }
   if (today() !== last) { if (day === last) day = today(); if (wstart === last) wstart = today(); last = today(); }
   render();
 });
@@ -653,10 +769,13 @@ $('#forgot').onclick = async () => {
   const em = $('#lemail').value.trim(); if (!em) { $('#lerr').textContent = 'Najprv napíš svoj e-mail.'; $('#lemail').focus(); return; }
   try { await auth.reset(em); $('#lerr').textContent = 'Ak účet existuje, prišiel ti e-mail s odkazom na nové heslo.'; } catch (err) { $('#lerr').textContent = authMsg(err); }
 };
-$('#out').onclick = () => auth.signOut();
+$('#out').onclick = async () => { await Promise.race([pushOff(), new Promise(ok => setTimeout(ok, 3000))]); auth.signOut(); };
 
 /* ---------- start ---------- */
 $('#ver').textContent = String(BUILD);
+const fromNotice = new URLSearchParams(location.search).get('d');
+if (fromNotice !== null) { history.replaceState(null, '', location.pathname + location.hash); if (DAY.test(fromNotice)) showPlan(fromNotice); }
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data && typeof e.data.plan === 'string' && me) showPlan(e.data.plan); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   const w = navigator.serviceWorker, had = !!w.controller; let again = false;
   // A new version took over: load it now, unless something is open or being typed.
@@ -671,5 +790,5 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
 if (!configured) $('#s-boot').innerHTML = '<p>Aplikácia nie je prepojená s databázou, postup je v README.</p>';
 else {
   init();
-  auth.onChange(u => { if (u) { me = u; show('app'); route(); startData(); } else { stopData(); me = null; show('login'); } });
+  auth.onChange(u => { if (u) { me = u; show('app'); route(); startData(); } else { stopData(); me = null; checked = false; show('login'); } });
 }
