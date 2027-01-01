@@ -1,12 +1,14 @@
 // Keeps Jedálniček working offline. Bump VERSION (and BUILD in app.js) whenever any file below changes.
-const VERSION = 'jedalnicek-v16';
+const VERSION = 'jedalnicek-v17';
 const FILES = [
-  './', './index.html', './style.css', './app.js', './plan.js', './foods.js', './nutrients.js', './prices.js', './kaufland.js', './recipes.js', './details.js', './boxes.js', './push.js', './manifest.webmanifest',
+  './', './index.html', './style.css', './app.js', './plan.js', './foods.js', './nutrients.js', './prices.js', './kaufland.js', './recipes.js', './details.js', './photos.js', './boxes.js', './push.js', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
   './store.js', './firebase-config.js', './vendor/firebase.js',
   './fonts/figtree-latin-400.woff2', './fonts/figtree-latin-600.woff2', './fonts/figtree-latin-800.woff2',
   './fonts/figtree-latin-ext-400.woff2', './fonts/figtree-latin-ext-600.woff2', './fonts/figtree-latin-ext-800.woff2',
 ];
+// Photos of dishes are kept from the first time they are seen, across versions too. A photo that changes gets a new file name.
+const PHOTOS = 'fotky-jedalnicek';
 // Fonts and icons never change: straight from the cache.
 const STATIC = /\.(?:woff2|png)$/;
 
@@ -27,6 +29,13 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
+  if (url.pathname.includes('/photos/')) {
+    e.respondWith(caches.open(PHOTOS).then(async cache => {
+      const hit = await cache.match(e.request); if (hit) return hit;
+      const r = await fetch(e.request); if (r.ok) e.waitUntil(cache.put(e.request, r.clone())); return r;
+    }));
+    return;
+  }
   e.respondWith(caches.open(VERSION).then(async cache => {
     const hit = await cache.match(e.request, { ignoreSearch: true });
     if (hit && STATIC.test(url.pathname)) return hit;

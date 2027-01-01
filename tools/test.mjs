@@ -9,7 +9,8 @@ import { SIZES, fit, hasLayout, layoutOf, readSizes } from '../boxes.js';
 import { PRICES, cost, readEuro, total } from '../prices.js';
 import * as P from '../plan.js';
 import { MORE, ROWS, daily } from '../nutrients.js';
-import { readFileSync } from 'node:fs';
+import { photoIds, photoOf } from '../photos.js';
+import { readFileSync, readdirSync } from 'node:fs';
 import { access, dayMap, news, readKey, send, tryKey } from '../push.js';
 
 const people = [
@@ -508,4 +509,13 @@ test('notices: the service worker always shows something and opens the plan', as
   await fire('push', { data: null }); assert.ok(shown[1][0] && shown[1][1].body);
   const n = { close() {}, data: shown[0][1].data }; await fire('notificationclick', { notification: n }); assert.deepEqual(opened, ['https://x.test/jedalnicek/?d=2027-01-11#plan']);
   let focus = 0; wins = [{ postMessage: m => posted.push(m), focus: async () => { focus++; } }]; await fire('notificationclick', { notification: n }); assert.deepEqual(posted, [{ plan: '2027-01-11' }]); assert.equal(focus, 1); assert.equal(opened.length, 1);
+});
+
+test('photos: every recipe has its own, with an author and both sizes', () => {
+  assert.deepEqual(photoIds().sort(), RECIPES.map(r => r.id).sort());
+  const names = dir => readdirSync(new URL(`../photos/${dir}`, import.meta.url)).filter(f => f.endsWith('.webp')).sort(), used = photoIds().map(id => photoOf(id).big.split('/').pop()).sort();
+  assert.equal(new Set(used).size, used.length, 'no photo is used twice');
+  assert.deepEqual(names(''), used); assert.deepEqual(names('s/'), used);
+  for (const id of photoIds()) { const f = photoOf(id); assert.ok(f.by.trim(), id); assert.match(f.page, /^https:\/\/www\.flickr\.com\/photos\/[^/]+\/\d+$/, id); }
+  assert.equal(photoOf('own1'), null);
 });

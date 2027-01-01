@@ -2,6 +2,7 @@ import { configured, init, db, auth, push, project } from './store.js';
 import { FOODS, DEPTS, COMMON } from './foods.js';
 import { RECIPES } from './recipes.js';
 import { detail } from './details.js';
+import { photoOf, LICENCE } from './photos.js';
 import { SIZES, readSizes } from './boxes.js';
 import { ROWS, daily } from './nutrients.js';
 import { CHECKED, cost, priceOf, readEuro, total } from './prices.js';
@@ -9,7 +10,7 @@ import * as P from './plan.js';
 import { access, dayMap, news, readKey, send, tryKey } from './push.js';
 
 // Shown in Nastavenia; keep equal to the number in sw.js VERSION.
-const BUILD = 16;
+const BUILD = 17;
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -24,6 +25,9 @@ const WD = ['nedeľa', 'pondelok', 'utorok', 'streda', 'štvrtok', 'piatok', 'so
 const dayText = d => { const x = P.toDate(d); return `${WD[x.getDay()]} ${x.getDate()}. ${MG[x.getMonth()]}`; };
 const dni = n => n === 1 ? 'deň' : n >= 2 && n <= 4 ? 'dni' : 'dní';
 const KIND = { hydina: 'Hydina', maso: 'Červené mäso', ryba: 'Ryba', strukoviny: 'Strukoviny', vajcia: 'Vajcia', syr: 'Syr a zelenina', sladke: 'Sladké', slane: 'Slané', natierka: 'Nátierka', pecene: 'Pečené', mliecne: 'Mliečne', ovocne: 'Ovocie' };
+// A small photo in lists; a dish without one (own recipes) has the colour of its kind instead.
+const thumb = r => { const f = photoOf(r.id); return f ? `<img class="th" src="${f.small}" alt="" width="56" height="56" loading="lazy" decoding="async">` : `<span class="th" ${kv(r.main)}></span>`; };
+document.addEventListener('error', e => { if (e.target.matches && e.target.matches('img.th,.photo img')) (e.target.closest('.photo') || e.target).classList.add('gone'); }, true); // offline and never seen before
 const kv = m => `style="--k:var(--k-${KIND[m] ? m : 'syr'})"`;
 const OK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4.5 4.5L19 7"/></svg>';
 const X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
@@ -149,7 +153,7 @@ function renderDay() {
       if (!b) return `<li class="meal"><button class="mopen" data-act="fill" data-slot="${s.id}" data-day="${day}"><span class="mslot">${s.name}</span><b class="mute">Vybrať jedlo</b></button>${s.id === 'V' && day === t ? '<button class="cook" data-act="quick">Rýchla večera</button>' : ''}</li>`;
       const r = recBy.get(b.r), k = P.diffDays(b.start, day), now = k === 0;
       const st = now ? (b.cooked ? 'Hotové' : r.total > 15 ? 'Variť' : 'Pripraviť') + (b.days > 1 ? ` na ${b.days} ${dni(b.days)}` : b.cooked ? '' : ' len na tento deň') : `${k + 1}. deň z ${b.days}, stačí ${r.side === 'pecivo' || 'DL'.includes(s.id) ? 'vybrať z chladničky' : 'zohriať'}`;
-      return `<li class="meal"><button class="mopen" data-act="open" data-id="${b.id}"><span class="mslot">${s.name}</span><b>${esc(r.name)}</b><span class="mst ${now && !b.cooked ? 'now' : ''}">${dots(b, day)}${st}</span><span class="mk">${perLine(sc)}</span>${now ? boxLine(b) : ''}</button>
+      return `<li class="meal"><button class="mopen pic" data-act="open" data-id="${b.id}">${thumb(r)}<span class="mslot">${s.name}</span><b>${esc(r.name)}</b><span class="mst ${now && !b.cooked ? 'now' : ''}">${dots(b, day)}${st}</span><span class="mk">${perLine(sc)}</span>${now ? boxLine(b) : ''}</button>
         ${now && day <= t ? `<button class="cook ${b.cooked ? 'on' : ''}" data-act="cook" data-id="${b.id}" aria-pressed="${!!b.cooked}">${b.cooked ? OK + 'Hotovo' : 'Hotovo'}</button>` : ''}</li>`;
     }).join('')}${xrows}</ul>${more}` +
     (eve ? `<div class="note"><p><b>Dnes večer priprav raňajky na zajtra:</b> ${esc(recBy.get(eve.r).name)}</p><button class="lnk" data-act="open" data-id="${eve.id}">Otvoriť recept</button></div>` : '');
@@ -365,7 +369,7 @@ function renderRecipe() {
   const ing = cur.one ? sc.ing.map(([id, g]) => [id, P.roundG(id, g * sc.one)]) : sc.ing, cv = P.cover(ing, foodStock()), miss = new Set(cv.missing.map(x => x[0]));
   const rice = sc.ing.find(([id]) => id === 'ryza');
   $('#rbody').innerHTML = `<div class="shead"><h2 id="rname">${esc(r.name)}</h2><button class="x" data-act="close" aria-label="Zavrieť">${X}</button></div>
-    <p class="meta">${minutes(r)}, ${keeps(r)}${b ? `<br>${P.slotOf(slot).name}, ${dayText(b.start)}${b.days > 1 ? ` a ešte ${b.days - 1} ${dni(b.days - 1)}` : ''}` : ''}</p>
+    ${photo(r)}<p class="meta">${minutes(r)}, ${keeps(r)}${b ? `<br>${P.slotOf(slot).name}, ${dayText(b.start)}${b.days > 1 ? ` a ešte ${b.days - 1} ${dni(b.days - 1)}` : ''}` : ''}</p>
     <table class="port"><thead><tr><th>${!uneven ? 'Porcia na deň' : at === today() ? 'Porcia dnes' : `Porcia ${WS[P.toDate(at).getDay()]} ${P.toDate(at).getDate()}.`}</th><th>kcal</th><th>bielk.</th><th>váha</th><th>podiel</th></tr></thead><tbody>${sc.per.map(p => `<tr><th scope="row">${esc(p.name)}</th><td>${n10(p.kcal)}</td><td>${n0(p.p)} g</td><td>asi ${n10(p.g)} g</td><td>${n0(p.share * 100)} %</td></tr>`).join('')}</tbody></table>
     ${recipeNutr(sc)}
     <h3 class="sub">Suroviny${days > 1 ? '' : ' na 1 deň'}</h3>
@@ -386,6 +390,10 @@ function renderRecipe() {
       : `<button class="pri" data-act="place" data-r="${r.id}">Zaradiť do plánu</button>`}
       ${r.own ? `<button class="lnk" data-act="own" data-r="${r.id}">Upraviť recept</button>` : ''}
       <button class="lnk" data-act="ban" data-r="${r.id}">${banned().includes(r.id) ? 'Znova navrhovať' : 'Tento recept nenavrhovať'}</button></div>`;
+}
+function photo(r) {
+  const f = photoOf(r.id); if (!f) return '';
+  return `<figure class="photo"><img src="${f.big}" alt="${esc(r.name)}, ilustračná fotka" width="880" height="660" decoding="async"><figcaption>Ilustračná fotka: <a href="${esc(f.page)}" target="_blank" rel="noopener">${esc(f.by)}</a>, <a href="${LICENCE.url}" target="_blank" rel="noopener">${LICENCE.name}</a>, upravená</figcaption></figure>`;
 }
 const priceTag = (id, g) => { const c = cost(id, g, S.prices); return eur(c.v, c.est); };
 function ingSum(ing, days) {
@@ -426,7 +434,7 @@ function missText(cv, rest = []) { const l = cv.missing.map(x => x[0]).filter(id
 function renderSwap() {
   const fast = !$('#stime').hidden && $('#st0').checked, all = fast ? P.quick(sw.list) : sw.list;
   const q = P.norm($('#sq').value.trim()), l = all.filter(x => !q || P.norm(x.rec.name).includes(q) || x.rec.ing.some(([id]) => P.norm(foodName(id)).includes(q)));
-  $('#slist').innerHTML = (sw.quick && !S.stock.size ? '<p class="hint">Zapíš do Zásob, čo máte doma, a prvé budú jedlá, na ktoré netreba nakupovať.</p>' : '') + (l.length ? `<ul class="rows">${l.slice(0, q || fast ? 60 : 12).map(x => `<li><button class="row" data-act="pick" data-r="${x.rec.id}"><span class="sw2" ${kv(x.rec.main)}></span><span class="t">${esc(x.rec.name)}<small>${[KIND[x.rec.main], `${x.rec.total} min`, x.rest.length ? `minie zvyšok: ${x.rest.map(shortName).join(', ').toLowerCase()}` : '', missText(x.cover, x.rest)].filter(Boolean).join(', ')}</small></span></button></li>`).join('')}</ul>` : '<p class="mute" style="padding:16px 0">Nič také tu nie je.</p>');
+  $('#slist').innerHTML = (sw.quick && !S.stock.size ? '<p class="hint">Zapíš do Zásob, čo máte doma, a prvé budú jedlá, na ktoré netreba nakupovať.</p>' : '') + (l.length ? `<ul class="rows">${l.slice(0, q || fast ? 60 : 12).map(x => `<li><button class="row" data-act="pick" data-r="${x.rec.id}">${thumb(x.rec)}<span class="t">${esc(x.rec.name)}<small>${[KIND[x.rec.main], `${x.rec.total} min`, x.rest.length ? `minie zvyšok: ${x.rest.map(shortName).join(', ').toLowerCase()}` : '', missText(x.cover, x.rest)].filter(Boolean).join(', ')}</small></span></button></li>`).join('')}</ul>` : '<p class="mute" style="padding:16px 0">Nič také tu nie je.</p>');
 }
 $('#sq').addEventListener('input', renderSwap);
 $('#stime').addEventListener('change', renderSwap);
@@ -474,7 +482,7 @@ function renderStock() {
     const all = P.fromStock({ recipes: recs, people: people(), stock: foodStock(), exclude: exclude(), banned: banned() }).filter(x => [...zk].some(k => x.rec.slots.includes(k)));
     const l = all.slice(0, zmore ? 20 : 5);
     h = `<h2 class="sub">Čo z toho uvariť</h2><div class="seg seg3" role="radiogroup" aria-label="Druh jedla">${[['OV', 'Hlavné'], ['R', 'Raňajky'], ['D', 'Desiata']].map(([v, t]) => `<input type="radio" name="zk" id="zk${v}" value="${v}" ${zk === v ? 'checked' : ''}><label for="zk${v}">${t}</label>`).join('')}</div>
-      ${l.length ? `<ul class="rows">${l.map(x => `<li><button class="row" data-act="rec" data-r="${x.rec.id}"><span class="sw2" ${kv(x.rec.main)}></span><span class="t">${esc(x.rec.name)}<small>${x.missing.length ? `Dokúpiť: ${listText(x.missing.map(m => m[0])).toLowerCase()}` : 'Všetko je doma'}</small></span><span class="v">${n0(x.part * 100)} %</span></button></li>`).join('')}</ul>${all.length > 5 && !zmore ? '<button class="lnk" data-act="zmore">Ukázať ďalšie</button>' : ''}`
+      ${l.length ? `<ul class="rows">${l.map(x => `<li><button class="row" data-act="rec" data-r="${x.rec.id}">${thumb(x.rec)}<span class="t">${esc(x.rec.name)}<small>${x.missing.length ? `Dokúpiť: ${listText(x.missing.map(m => m[0])).toLowerCase()}` : 'Všetko je doma'}</small></span><span class="v">${n0(x.part * 100)} %</span></button></li>`).join('')}</ul>${all.length > 5 && !zmore ? '<button class="lnk" data-act="zmore">Ukázať ďalšie</button>' : ''}`
         : '<p class="mute" style="padding:14px 0">Z týchto potravín zatiaľ nič nevychádza, pridaj ešte niečo.</p>'}`;
   }
   $('#zcook').innerHTML = h;
@@ -596,7 +604,7 @@ function renderRecipes() {
   const k = $('input[name=rk]:checked').value, q = P.norm($('#rq').value.trim());
   const l = recs.filter(r => q ? P.norm(r.name).includes(q) || r.ing.some(([id]) => P.norm(FOODS.get(id).name).includes(q)) : k === 'S' ? r.soup : [...k].some(s => r.slots.includes(s)))
     .sort((a, b) => !!b.own - !!a.own || a.name.localeCompare(b.name, 'sk'));
-  $('#rlist').innerHTML = l.length ? `<ul class="rows">${l.map(r => `<li><button class="row" data-act="rec" data-r="${r.id}"><span class="sw2" ${kv(r.main)}></span><span class="t">${esc(r.name)}<small>${[r.own ? 'váš recept' : '', minutes(r), keeps(r), banned().includes(r.id) ? 'nenavrhuje sa' : ''].filter(Boolean).join(', ')}</small></span></button></li>`).join('')}</ul>` : '<p class="mute" style="padding:18px 0">Taký recept tu nie je. Môžeš si ho pridať ako vlastný.</p>';
+  $('#rlist').innerHTML = l.length ? `<ul class="rows">${l.map(r => `<li><button class="row" data-act="rec" data-r="${r.id}">${thumb(r)}<span class="t">${esc(r.name)}<small>${[r.own ? 'váš recept' : '', minutes(r), keeps(r), banned().includes(r.id) ? 'nenavrhuje sa' : ''].filter(Boolean).join(', ')}</small></span></button></li>`).join('')}</ul>` : '<p class="mute" style="padding:18px 0">Taký recept tu nie je. Môžeš si ho pridať ako vlastný.</p>';
 }
 $('#rq').addEventListener('input', renderRecipes);
 
