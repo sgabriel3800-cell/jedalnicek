@@ -28,7 +28,7 @@ test('recipes are complete', () => {
   assert.equal(byId.size, RECIPES.length);
   for (const r of RECIPES) {
     for (const [f, g] of r.ing) assert.ok(FOODS.has(f) && g > 0, `${r.id}: ${f}`);
-    assert.ok(r.keep === 2 || r.keep === 3 || (r.keep === 1 && r.slots === 'V' && r.total <= P.QUICK), r.id);
+    assert.ok(r.keep === 2 || r.keep === 3 || (r.keep === 1 && /^[VR]$/.test(r.slots) && r.total <= P.QUICK), r.id);
     assert.ok(r.steps.length >= 2 && r.store && r.kid && r.total >= r.act, r.id);
     const k = P.nutr(r.ing).kcal / 4, [lo, hi] = /[OV]/.test(r.slots) ? [420, 760] : r.slots === 'R' ? [380, 580] : [150, 270];
     assert.ok(k >= lo && k <= hi, `${r.id}: ${k}`);
@@ -66,7 +66,7 @@ test('targets', () => {
 test('every day has all meals, each cooked for 2 or 3 days, and fits the calories', () => {
   for (let s = 1; s <= 25; s++) {
     const { set } = gen({ rnd: seeded(s), tries: 20 });
-    for (const b of set) { assert.ok(b.days === 2 || b.days === 3); assert.ok(byId.get(b.r).keep >= b.days); }
+    for (const b of set) { assert.ok(b.slot === 'R' && P.weekend(b.start) ? b.days === 1 : b.days === 2 || b.days === 3, b.id + ' ' + b.days); assert.ok(byId.get(b.r).keep >= b.days); }
     for (const d of days(from, 7)) {
       const sum = [0, 0, 0], prot = [0, 0, 0];
       for (const { id } of P.SLOTS) {
@@ -105,6 +105,22 @@ test('the plan is varied', () => {
   }
   const mains = batches.filter(b => 'OV'.includes(b.slot)).map(b => b.r);
   assert.ok(new Set(mains).size >= mains.length - 1, 'main dishes do not repeat in 4 weeks');
+});
+
+test('weekend breakfasts: a classic for one day, eggs at least once, not on weekdays', () => {
+  const classics = new Set(RECIPES.filter(r => r.slots === 'R' && r.keep === 1).map(r => r.id)), isEgg = b => byId.get(b.r).ing.some(([f, g]) => f === 'vajcia' && g >= 200);
+  assert.ok(classics.size >= 9 && classics.has('miesane-vajicka') && classics.has('volske-oka'));
+  for (let s = 0; s < 12; s++) {
+    const start = P.addDays('2027-01-01', s % 7), { set } = P.plan({ from: start, to: P.addDays(start, 13), batches: [], recipes: RECIPES, people, rnd: seeded(s + 1), tries: 10 });
+    for (const b of set.filter(b => b.slot === 'R')) assert.equal(classics.has(b.r), P.weekend(b.start), `${b.id} ${b.r}`);
+    for (const d of days(start, 13)) if (P.toDate(d).getDay() === 6) { // a Saturday with its Sunday
+      const two = [d, P.addDays(d, 1)].map(x => P.batchAt(set, x, 'R')); assert.ok(two.some(isEgg) && two[0].r !== two[1].r, two.map(b => b.r).join());
+    }
+  }
+  const four = P.plan({ from: '2027-01-02', to: '2027-01-24', batches: [], recipes: RECIPES, people, rnd: seeded(5) }).set.filter(b => b.slot === 'R' && P.weekend(b.start)).map(b => b.r);
+  assert.ok(four.length === 8 && new Set(four).size >= 7, four.join()); assert.ok(four.includes('miesane-vajicka') && four.includes('volske-oka'), four.join());
+  // No eggs: other breakfasts take their place.
+  const none = gen({ exclude: ['vajcia'] }).set; for (const d of days(from, 7)) assert.ok(P.batchAt(none, d, 'R'), d);
 });
 
 test('planning again keeps cooked and running meals', () => {

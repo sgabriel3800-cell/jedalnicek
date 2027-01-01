@@ -4,7 +4,7 @@ import { RECIPES } from './recipes.js';
 import * as P from './plan.js';
 
 // Shown in Nastavenia; keep equal to the number in sw.js VERSION.
-const BUILD = 6;
+const BUILD = 7;
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -124,12 +124,12 @@ function renderDay() {
     return;
   }
   const t = today(), late = day === t ? S.plan.filter(b => !b.cooked && b.start < t && b.start >= P.addDays(t, -5) && recBy.has(b.r)) : [];
-  const eve = day === t ? S.plan.find(b => b.slot === 'R' && b.start === P.addDays(t, 1) && !b.cooked && recBy.has(b.r)) : null;
+  const eve = day === t ? S.plan.find(b => b.slot === 'R' && b.start === P.addDays(t, 1) && !b.cooked && recBy.has(b.r) && recBy.get(b.r).keep > 1) : null; // the others are made fresh
   box.innerHTML = (late.length ? `<div class="note"><p><b>Uvarili ste to?</b> ${late.map(b => esc(recBy.get(b.r).name)).join(', ')}</p><div class="drow"><button class="sec" data-act="lateno">Nevarili sme</button><button class="pri sm" data-act="lateyes">Áno, uvarené</button></div></div>` : '') +
     `<ul class="meals">${meals.map(({ s, b, sc }) => {
       if (!b) return `<li class="meal"><button class="mopen" data-act="fill" data-slot="${s.id}" data-day="${day}"><span class="mslot">${s.name}</span><b class="mute">Vybrať jedlo</b></button>${s.id === 'V' && day === t ? '<button class="cook" data-act="quick">Rýchla večera</button>' : ''}</li>`;
       const r = recBy.get(b.r), k = P.diffDays(b.start, day), now = k === 0;
-      const st = now ? (b.cooked ? `Hotové na ${b.days} ${dni(b.days)}` : `${r.total > 15 ? 'Variť' : 'Pripraviť'} na ${b.days} ${dni(b.days)}`) : `${k + 1}. deň z ${b.days}, stačí ${r.side === 'pecivo' || 'DL'.includes(s.id) ? 'vybrať z chladničky' : 'zohriať'}`;
+      const st = now ? (b.cooked ? 'Hotové' : r.total > 15 ? 'Variť' : 'Pripraviť') + (b.days > 1 ? ` na ${b.days} ${dni(b.days)}` : b.cooked ? '' : ' len na tento deň') : `${k + 1}. deň z ${b.days}, stačí ${r.side === 'pecivo' || 'DL'.includes(s.id) ? 'vybrať z chladničky' : 'zohriať'}`;
       return `<li class="meal"><button class="mopen" data-act="open" data-id="${b.id}"><span class="mslot">${s.name}</span><b>${esc(r.name)}</b><span class="mst ${now && !b.cooked ? 'now' : ''}">${dots(b, day)}${st}</span><span class="mk">${perLine(sc)}</span></button>
         ${now && day <= t ? `<button class="cook ${b.cooked ? 'on' : ''}" data-act="cook" data-id="${b.id}" aria-pressed="${!!b.cooked}">${b.cooked ? OK + 'Hotovo' : 'Hotovo'}</button>` : ''}</li>`;
     }).join('')}${xrows}</ul>${more}` +
@@ -253,7 +253,7 @@ function genRange() {
 }
 function genNote() {
   const { from, to } = genRange(), n = S.plan.filter(b => !b.cooked && b.start >= from && b.start <= to).length;
-  $('#gnote').textContent = [n ? 'Jedlá, ktoré ešte nie sú uvarené, sa v týchto dňoch nahradia novými.' : 'Každé jedlo sa varí raz a vydrží 2 až 3 dni.',
+  $('#gnote').textContent = [n ? 'Jedlá, ktoré ešte nie sú uvarené, sa v týchto dňoch nahradia novými.' : 'Každé jedlo sa varí raz a vydrží 2 až 3 dni, cez víkend sú raňajky čerstvé na každý deň.',
     S.stock.size ? 'Prednostne použijem to, čo máte doma.' : ''].filter(Boolean).join(' ');
 }
 $('#gform').addEventListener('change', genNote);
@@ -332,7 +332,7 @@ function quickDinner() {
 }
 function fillSlot(slot, d) {
   if (!isSet()) { location.hash = '#nastavenia'; return; }
-  const free = P.batchAt(S.plan, P.addDays(d, 1), slot) ? 1 : 2;
+  const free = P.batchAt(S.plan, P.addDays(d, 1), slot) || (slot === 'R' && P.weekend(d)) ? 1 : 2;
   openSwap({ id: P.batchId(d, slot), slot, start: d, days: free, r: '', cooked: false }, `${P.slotOf(slot).name}, ${dayText(d)}`);
 }
 

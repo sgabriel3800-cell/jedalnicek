@@ -1,6 +1,6 @@
 // Recipes written for this app. Amounts are for 4 equal adult portions; the app scales them to each person's calories.
 // r(id, name, slots, main, side, [hands-on min, total min], days it keeps, ingredients, seasoning, steps, storing, for the child)
-// slots: R breakfast, D morning and afternoon snack, O lunch, V dinner. What keeps 1 day is offered only for a single day, as a quick dinner.
+// slots: R breakfast, D morning and afternoon snack, O lunch, V dinner. What keeps 1 day is offered only for a single day: a quick dinner or a weekend breakfast.
 const LIST = [];
 const r = (id, name, slots, main, side, [act, total], keep, ing, spice, steps, store, kid) =>
   LIST.push({
@@ -341,6 +341,88 @@ r('tofu-ryza', 'Tofu so zeleninou a ryžou', 'V', 'strukoviny', 'ryza', [20, 30]
   'Tofu so zeleninou 2 dni v chladničke. Ryžu po uvarení do hodiny schlaď a zjedz do druhého dňa.',
   'Detskú porciu odober pred pridaním sójovej omáčky. Arašidy sú častý alergén.');
 
+/* ---------- lunch and dinner: Slovak classics ---------- */
+r('rezen-rura', 'Kurací rezeň z rúry so zemiakovou kašou', 'O', 'hydina', 'zemiaky', [25, 50], 2,
+  'kurprsia 550, muka 40, vajcia 110, struhanka 90, olej 30, zemiaky 1000, mlieko 200, maslo 20, uhorka 300', 'soľ, čierne korenie',
+  ['Rúru predhrej na 210 °C. Zemiaky olúp a daj variť.',
+    'Prsia rozrež na tenké rezne, osoľ a obaľ v múke, rozšľahanom vajci a strúhanke.',
+    'Polož ich na plech s papierom, pokvapkaj olejom a peč 20 minút, v polovici otoč.',
+    'Zemiaky roztlač s horúcim mliekom a maslom. Podávaj s uhorkou.'],
+  'V chladničke 2 dni. Rezne zohrej v rúre, nech sú znova chrumkavé.', 'Rezeň nakrájaj na malé kúsky naprieč vláknom.');
+r('cina', 'Kuracia čína so zeleninou a ryžou', 'OV', 'hydina', 'ryza', [25, 35], 3,
+  'kurprsia 550, por 200, mrkva 200, paprika 250, kukurica 140, olej 35, muka 15, ryza 280', 'sójová omáčka, zázvor, čierne korenie',
+  ['Ryžu uvar podľa návodu. Mäso nakrájaj na tenké prúžky a premiešaj s múkou.',
+    'Na polovici oleja opekaj mäso 6 minút a odlož.',
+    'Na zvyšku oleja 6 minút opekaj pór, mrkvu a papriku na rezance.',
+    'Vráť mäso, pridaj kukuricu a pár lyžíc vody, dochuť sójovou omáčkou a zázvorom a 2 minúty prehrej.'],
+  'Mäso so zeleninou 3 dni v chladničke, ryžu var každý deň čerstvú.', 'Porciu odober pred sójovou omáčkou, mrkvu nakrájaj nadrobno.');
+r('rizoto-kura', 'Kuracie rizoto s hráškom a mrkvou', 'OV', 'hydina', 'ryza', [20, 40], 2,
+  'kurprsia 450, ryza 300, hrasok 250, mrkva 200, cibula 150, olej 25, parmezan 50, voda 800', 'soľ, čierne korenie, petržlenová vňať',
+  ['Na oleji opeč cibuľu, pridaj mäso na kocky a opekaj, kým nezbelie.',
+    'Pridaj nastrúhanú mrkvu a ryžu, minútu miešaj a zalej horúcou vodou.',
+    'Prikryté var na miernom ohni 18 minút, posledných 5 minút s hráškom.',
+    'Osoľ, posyp parmezánom a vňaťou.'],
+  'Hneď po jedle daj do chladničky, vydrží 2 dni. Pred podávaním poriadne prehrej.', 'Hrášok roztlač. Osoľ až po odobratí porcie.');
+r('sekana', 'Pečená sekaná so zemiakmi a uhorkou', 'O', 'maso', 'zemiaky', [20, 75], 3,
+  'mlete 300, mletemorka 300, vajcia 55, struhanka 60, cibula 100, cesnak 10, zemiaky 1000, olej 10, uhorky 200', 'soľ, čierne korenie, majorán, sladká paprika',
+  ['Rúru predhrej na 180 °C. Mäso vymiesť s vajcom, strúhankou, nadrobno nakrájanou cibuľou, cesnakom a korením.',
+    'Vytvaruj šišku, polož ju do vymasteného pekáča a podlej pohárom vody.',
+    'Peč 55 minút, kým nie je v strede prepečená, a občas polej šťavou.',
+    'Medzitým uvar zemiaky. Podávaj s uhorkou.'],
+  'V chladničke 3 dni, chutí aj studená na chlebe.', 'Mäso roztlač vidličkou, kyslú uhorku vynechaj, je slaná.');
+r('rybie-prsty', 'Domáce rybie prsty s hráškovou kašou', 'OV', 'ryba', 'zemiaky', [25, 45], 2,
+  'treska 600, muka 30, vajcia 110, struhanka 100, olej 35, zemiaky 900, hrasok 300, mlieko 150, maslo 20', 'soľ, čierne korenie, citrón',
+  ['Rúru predhrej na 210 °C. Zemiaky olúp a daj variť, posledné 3 minúty s hráškom.',
+    'Rozmrazenú rybu osuš, nakrájaj na prúžky a obaľ v múke, vajci a strúhanke.',
+    'Daj na plech s papierom, pokvapkaj olejom a peč 15 minút, v polovici otoč.',
+    'Zemiaky s hráškom roztlač s horúcim mliekom a maslom.'],
+  'V chladničke 2 dni, rybu zohrej v rúre.', 'Rybu pred podávaním rozober a skontroluj kosti.');
+r('spenat-oko', 'Špenát s volským okom a zemiakmi', 'O', 'vajcia', 'zemiaky', [20, 35], 2,
+  'spenat 800, zemiaky 1100, vajcia 440, mlieko 250, muka 25, maslo 40, cesnak 10', 'soľ, muškátový oriešok',
+  ['Zemiaky uvar. Na tretine masla osmaž múku, vlej mlieko a miešaj, kým nezhustne.',
+    'Pridaj špenát a cesnak, 5 minút povar a okoreň.',
+    'Na zvyšku masla opeč vajcia pod pokrievkou, kým žĺtok nestuhne podľa chuti.',
+    'Podávaj špenát s okom a zemiakmi.'],
+  'Špenát aj zemiaky daj hneď do chladničky, vydržia 2 dni, zohrej ich len raz. Vajcia opeč čerstvé.', 'Vajce musí mať tuhý žĺtok. Všetko spolu roztlač.');
+r('francuzske', 'Francúzske zemiaky so šunkou a vajcom', 'OV', 'vajcia', 'zemiaky', [20, 75], 3,
+  'zemiaky 1100, vajcia 330, sunka 150, kyslasmotana 250, mlieko 100, syr 60, cibula 100, olej 10', 'soľ, čierne korenie, pažítka',
+  ['Zemiaky uvar v šupke, 4 vajcia zo 6 uvar natvrdo. Všetko olúp a nakrájaj na kolieska.',
+    'Do vymastenej misy striedavo ukladaj zemiaky, cibuľu, šunku a vajcia.',
+    'Smotanu rozšľahaj s mliekom a zvyšnými surovými vajcami, okoreň a zalej.',
+    'Posyp syrom a peč pri 190 °C 30 minút.'],
+  'V chladničke 3 dni, zohrievaj v rúre.', 'Roztlač vidličkou. Šunka je slaná, už nedosáľaj.');
+r('halusky', 'Bryndzové halušky z gnocchi', 'OV', 'syr', 'zemiaky', [10, 15], 2,
+  'gnocchi 1000, bryndza 180, smotana 100, sunka 100, cibula 100, olej 10', 'pažítka, čierne korenie',
+  ['Šunku a cibuľu nakrájaj nadrobno a na oleji opeč dozlata.',
+    'Gnocchi uvar podľa návodu a sceď, trochu vody si odlož.',
+    'Bryndzu rozmiešaj so smotanou a pár lyžicami vody, vmiešaj gnocchi a posyp šunkou s cibuľou.'],
+  'Bryndzová zmes 2 dni v chladničke, gnocchi uvar čerstvé.', 'Bryndza je veľmi slaná a má byť z pasterizovaného mlieka. Dieťaťu daj radšej gnocchi s tvarohom a smotanou.');
+r('strapacky', 'Strapačky s kyslou kapustou', 'OV', 'syr', 'zemiaky', [15, 30], 3,
+  'gnocchi 1000, kyslakapusta 500, cibula 200, sunka 150, kyslasmotana 120, olej 30', 'rasca, sladká paprika, čierne korenie',
+  ['Cibuľu a šunku opeč na oleji s rascou.',
+    'Pridaj prepláchnutú a pokrájanú kapustu a 15 minút dus do mäkka.',
+    'Gnocchi uvar, sceď a zmiešaj s kapustou. Podávaj so smotanou.'],
+  'V chladničke 3 dni, zohrej na panvici.', 'Kapustu dobre prepláchni a nakrájaj nadrobno, nedosáľaj.');
+r('zemiakova-polievka', 'Zemiaková polievka s hubami', 'V', 'syr', 'pecivo', [20, 45], 3,
+  'zemiaky 900, sampinony 250, mrkva 200, petrzlen 100, cibula 100, kyslasmotana 200, muka 25, olej 20, chlieb 240, voda 1200', 'soľ, rasca, majorán, cesnak',
+  ['Na oleji opeč cibuľu a huby, zapráš múkou a premiešaj.',
+    'Pridaj zeleninu a zemiaky na kocky, zalej vodou, okoreň a 25 minút var.',
+    'Smotanu rozmiešaj s troškou polievky, vlej ju späť a už nevar. Podávaj s chlebom.'],
+  'V chladničke 3 dni, pri zohrievaní nenechaj zovrieť.', 'Zeleninu roztlač vidličkou, huby nakrájaj nadrobno.');
+r('cestoviny-tvaroh', 'Cestoviny s tvarohom a jablkami', 'V', 'sladke', 'cestoviny', [10, 20], 2,
+  'cestoviny 380, tvaroh 400, maslo 40, jablko 320, cukor 20', 'škorica',
+  ['Cestoviny uvar podľa návodu a sceď.',
+    'Jablká nastrúhaj a so škoricou 5 minút podus na polovici masla.',
+    'Cestoviny zmiešaj so zvyškom masla, posyp tvarohom a cukrom a podávaj s jablkami.'],
+  'V chladničke 2 dni, tvaroh pridaj až na tanier.', 'Cukor dieťaťu nedávaj, jablká sladia dosť.');
+r('ryzovy-nakyp', 'Ryžový nákyp s jablkami a tvarohom', 'O', 'sladke', 'ryza', [20, 75], 2,
+  'ryza 250, mlieko 900, jablko 480, tvaroh 250, vajcia 165, cukor 40, maslo 15', 'škorica, vanilka',
+  ['Ryžu var v mlieku na miernom ohni 25 minút, často miešaj.',
+    'Vmiešaj tvaroh, žĺtky a cukor, nakoniec zľahka sneh z bielkov.',
+    'Do formy vymastenej maslom daj polovicu ryže, nastrúhané jablká so škoricou a zvyšok ryže.',
+    'Peč pri 180 °C 35 minút.'],
+  'Po vychladnutí hneď do chladničky, vydrží 2 dni.', 'Nechaj vychladnúť a daj bez ďalšieho cukru.');
+
 /* ---------- quick dinners ---------- */
 r('omeleta', 'Omeleta so syrom a hráškom', 'V', 'vajcia', 'pecivo', [15, 15], 1,
   'vajcia 660, mlieko 100, syr 120, hrasok 250, paradajky 300, maslo 25, chlieb 280', 'soľ, čierne korenie, pažítka',
@@ -413,7 +495,82 @@ r('sosovicova-rychla', 'Rýchla polievka z červenej šošovice', 'V', 'strukovi
     'Podľa chuti rozmixuj a podávaj s jogurtom a chlebom.'],
   'V chladničke 3 dni, zhustne, pri zohrievaní pridaj vodu.', 'Porciu odober pred solením. Chlieb nalám do polievky, nech zmäkne.');
 
+/* ---------- weekend breakfasts, each for one day ---------- */
+r('miesane-vajicka', 'Miešané vajíčka s cibuľkou', 'R', 'slane', 'pecivo', [15, 15], 1,
+  'vajcia 550, cibula 100, maslo 25, chlieb 320, paradajky 300', 'soľ, čierne korenie, pažítka',
+  ['Cibuľu nakrájaj nadrobno a na masle ju opeč dosklovita.',
+    'Vlej rozšľahané vajcia a na miernom ohni miešaj, kým nie sú tuhé.',
+    'Osoľ, posyp pažítkou a podávaj s chlebom a paradajkami.'],
+  'Priprav len na jedno jedenie.', 'Vajíčka musia byť celkom tuhé. Porciu odober pred solením.');
+r('volske-oka', 'Volské oká s opečeným chlebom', 'R', 'slane', 'pecivo', [15, 15], 1,
+  'vajcia 550, maslo 30, chlieb 320, paprika 300', 'soľ, čierne korenie, sladká paprika',
+  ['Chlieb opeč nasucho na panvici alebo v hriankovači.',
+    'Na masle na miernom ohni opekaj vajcia 3 až 4 minúty, kým bielok celý nestuhne. Kto chce tuhý žĺtok, prikryje panvicu.',
+    'Osoľ, okoreň a podávaj s chlebom a paprikou.'],
+  'Priprav len na jedno jedenie.', 'Oko opeč z oboch strán, žĺtok musí byť tuhý. Nakrájaj ho na kúsky.');
+r('hemendex', 'Hemendex so šunkou', 'R', 'slane', 'pecivo', [15, 15], 1,
+  'vajcia 440, sunka 200, maslo 20, chlieb 320, uhorka 300', 'čierne korenie, pažítka',
+  ['Plátky šunky na masle krátko opeč z oboch strán.',
+    'Na šunku rozbi vajcia, prikry a 4 minúty opekaj na miernom ohni.',
+    'Okoreň a podávaj s chlebom a uhorkou. Soliť netreba, šunka je slaná.'],
+  'Priprav len na jedno jedenie.', 'Žĺtok musí byť tuhý, šunku nakrájaj na malé kúsky.');
+r('prazenica-huby', 'Praženica s hubami', 'R', 'slane', 'pecivo', [15, 20], 1,
+  'vajcia 495, sampinony 300, cibula 80, maslo 30, chlieb 340', 'soľ, rasca, čierne korenie, petržlenová vňať',
+  ['Na masle opeč cibuľu, pridaj huby na plátky a rascu a opekaj, kým sa neodparí voda.',
+    'Vlej rozšľahané vajcia a miešaj, kým nie sú tuhé.',
+    'Osoľ, posyp vňaťou a podávaj s chlebom.'],
+  'Priprav len na jedno jedenie.', 'Huby nakrájaj nadrobno, vajíčka musia byť celkom tuhé.');
+r('omeleta-sunka', 'Omeleta so šunkou a paradajkami', 'R', 'slane', 'pecivo', [15, 15], 1,
+  'vajcia 495, mlieko 80, sunka 150, paradajky 300, maslo 25, rozok 270', 'čierne korenie, pažítka',
+  ['Vajcia rozšľahaj s mliekom a korením.',
+    'Na masle peč pod pokrievkou na miernom ohni 5 až 7 minút, kým vajce nie je celé tuhé.',
+    'Na polovicu polož šunku a paradajky, prelož a podávaj s rožkom.'],
+  'Priprav len na jedno jedenie.', 'Nakrájaj na pásiky, paradajku olúp alebo nakrájaj nadrobno.');
+r('chlieb-vajce', 'Chlieb vo vajíčku', 'R', 'slane', 'pecivo', [20, 20], 1,
+  'chlieb 400, vajcia 275, mlieko 150, olej 35, paradajky 300', 'soľ, sladká paprika',
+  ['Vajcia rozšľahaj s mliekom a štipkou soli.',
+    'Krajce chleba namáčaj z oboch strán, nech trochu nasiaknu.',
+    'Na oleji opekaj 2 až 3 minúty z každej strany dozlata. Podávaj s paradajkami.'],
+  'Najlepší je hneď.', 'Nakrájaj na pásiky do ruky, kôrku odrež.');
+r('varene-vajicka', 'Varené vajíčka so šunkou, syrom a rožkom', 'R', 'slane', 'pecivo', [10, 15], 1,
+  'vajcia 440, sunka 120, syr 80, rozok 270, maslo 15, redkovka 200', 'soľ, pažítka',
+  ['Vajíčka var 10 minút natvrdo, kto chce namäkko, 5 minút. Schlaď ich a olúp.',
+    'Na tanier daj šunku, syr, reďkovku a rožky s maslom.'],
+  'Priprav len na jedno jedenie, uvarené vajce v škrupine vydrží v chladničke.', 'Len vajce natvrdo, nakrájané. Reďkovku nastrúhaj.');
+r('palacinky', 'Palacinky s tvarohom a džemom', 'R', 'sladke', 'ovocie', [30, 30], 1,
+  'muka 250, mlieko 500, vajcia 165, olej 25, tvaroh 250, dzem 120', 'štipka soli',
+  ['Múku, mlieko, vajcia a soľ vyšľahaj na riedke cesto a nechaj 5 minút stáť.',
+    'Na mierne vymastenej panvici peč tenké palacinky, minútu z každej strany.',
+    'Natri tvarohom a džemom a zroluj.'],
+  'Najlepšie sú hneď, zvyšok zakry a daj do chladničky do druhého dňa.', 'Daj len s tvarohom a ovocím, džem je veľmi sladký.');
+r('kefirove-lievance', 'Kefírové lievance s ovocím a jogurtom', 'R', 'sladke', 'ovocie', [25, 25], 1,
+  'muka 250, kefir 350, vajcia 110, cukor 20, olej 30, ovocie 300, jogurt 250', 'kypriaci prášok, vanilka',
+  ['Múku zmiešaj s kypriacim práškom a cukrom, vmiešaj kefír a vajcia. Cesto má byť husté.',
+    'Na troche oleja peč malé lievance, 2 minúty z každej strany.',
+    'Podávaj s prehriatym ovocím a jogurtom.'],
+  'Najlepšie sú hneď, zvyšok daj do chladničky do druhého dňa.', 'Nakrájaj na kúsky, väčšie ovocie roztlač.');
+
 /* ---------- breakfast ---------- */
+r('kakaova-kasa', 'Ovsená kaša s kakaom a banánom', 'R', 'sladke', 'ovocie', [10, 10], 2,
+  'vlocky 280, mlieko 1000, kakao 25, banan 360', 'škorica',
+  ['Vločky s mliekom a kakaom za stáleho miešania var 5 minút.', 'Podávaj s banánom na kolieska a škoricou.'],
+  'V chladničke 2 dni, pri zohrievaní pridaj mlieko. Banán krájaj čerstvý.', 'Banán roztlač do kaše.');
+r('tvaroh-vlocky', 'Tvarohový krém s ovocím a vločkami', 'R', 'sladke', 'ovocie', [10, 10], 3,
+  'tvaroh 600, jogurt 300, ovocie 400, vlocky 200, med 40', 'vanilka',
+  ['Tvaroh s jogurtom a medom rozmiešaj dohladka.', 'Vločky opeč nasucho 3 minúty.', 'Do pohárov vrstvi krém a ovocie, vločky nasyp navrch až pred jedlom.'],
+  'V chladničke 3 dni, vločky skladuj zvlášť v suchu.', 'Vločky zmiešaj s krémom vopred, nech zmäknú.');
+r('sunkova-natierka', 'Šunkovo-syrová nátierka', 'R', 'natierka', 'pecivo', [10, 10], 2,
+  'sunka 200, cerstvysyr 125, jogurt 100, chlieb 420, uhorka 300', 'čierne korenie, pažítka, horčica',
+  ['Šunku posekaj nadrobno alebo rozmixuj.', 'Zmiešaj ju so syrom, jogurtom a pažítkou.', 'Natieraj na chlieb a podávaj s uhorkou.'],
+  'V chladničke 2 dni.', 'Natri len tenko, šunka aj syr sú slané.');
+r('bryndzova-natierka', 'Bryndzová nátierka s paprikou', 'R', 'natierka', 'pecivo', [10, 10], 3,
+  'bryndza 125, tvaroh 250, maslo 25, chlieb 400, paprika 300, cibula 30', 'sladká paprika, rasca, pažítka',
+  ['Maslo nechaj zmäknúť a vymiešaj ho s bryndzou a tvarohom.', 'Pridaj nadrobno nakrájanú cibuľu, papriku a rascu.', 'Natieraj na chlieb a podávaj s čerstvou paprikou.'],
+  'V chladničke 3 dni.', 'Dieťaťu odlož časť tvarohu s maslom bez bryndze, je veľmi slaná.');
+r('chlieb-syr', 'Chlieb s maslom, syrom a zeleninou', 'R', 'slane', 'pecivo', [5, 5], 3,
+  'chlieb 400, maslo 45, syr 130, paprika 300, uhorka 300', 'pažítka',
+  ['Chlieb natri maslom a polož naň syr.', 'Zeleninu nakrájaj a podávaj k chlebu.'],
+  'Priprav čerstvé, suroviny vydržia celé dni.', 'Nakrájaj na malé kúsky, syr na tenké pásiky.');
 r('ovsena-noc', 'Ovsená kaša cez noc s jablkom', 'R', 'sladke', 'ovocie', [10, 10], 3,
   'vlocky 220, mlieko 450, jogurt 300, jablko 320, chia 20, orechy 40, med 20', 'škorica',
   ['Vločky zmiešaj s mliekom, jogurtom, chia semienkami a škoricou.',
@@ -524,6 +681,39 @@ r('syr-omeleta', 'Zapekané vajcia s brokolicou a chlebom', 'R', 'slane', 'peciv
   'V chladničke 3 dni, zohrej v rúre alebo mikrovlnke.', 'Mäkké kocky do ruky.');
 
 /* ---------- snacks ---------- */
+r('jablkovy-kolac', 'Jednoduchý jablkový koláč', 'D', 'pecene', 'obilniny', [20, 60], 3,
+  'muka 120, jablko 480, vajcia 55, olej 25, cukor 25', 'škorica, kypriaci prášok',
+  ['Rúru predhrej na 180 °C. Jablká nastrúhaj a zmiešaj so škoricou.',
+    'Vajce vyšľahaj s cukrom a olejom, vmiešaj múku s kypriacim práškom a jablká.',
+    'Rozotri do formy s papierom a peč 35 minút.'],
+  'Zakrytý 3 dni v chlade.', 'Nakrájaj na malé kocky.');
+r('bublanina', 'Bublanina s lesným ovocím', 'D', 'pecene', 'obilniny', [10, 45], 3,
+  'muka 130, cukor 35, vajcia 110, mlieko 80, olej 20, ovocie 200', 'vanilka, kypriaci prášok',
+  ['Rúru predhrej na 180 °C. Vajcia vyšľahaj s cukrom do peny.',
+    'Vmiešaj olej, mlieko a múku s kypriacim práškom.',
+    'Cesto nalej do formy s papierom, posyp ovocím a peč 30 minút.'],
+  'Zakrytá 3 dni v chladničke.', 'Nakrájaj na malé kocky, väčšie ovocie roztlač.');
+r('krupicovy-puding', 'Krupicový puding s ovocím', 'D', 'mliecne', 'ovocie', [10, 15], 3,
+  'mlieko 700, krupica 80, cukor 20, ovocie 250', 'vanilka',
+  ['Mlieko s cukrom priveď do varu, za stáleho miešania nasyp krupicu a 4 minúty var.',
+    'Rozlej do pohárov a nechaj vychladnúť.', 'Ovocie krátko prehrej, roztlač a nalej navrch.'],
+  'V chladničke 3 dni.', 'Dieťaťu stačí bez cukru, ovocie sladí dosť.');
+r('tvaroh-napoj', 'Tvarohový nápoj s banánom a ovocím', 'D', 'mliecne', 'ovocie', [5, 5], 2,
+  'mlieko 300, tvaroh 250, banan 240, ovocie 200', '',
+  ['Všetko rozmixuj dohladka.', 'Ak je husté, pridaj trochu mlieka.'],
+  'V uzavretej fľaši 2 dni v chladničke, pred pitím pretrep.', 'Podávaj z pohára alebo lyžičkou.');
+r('mandarinky-orechy', 'Mandarínky s vlašskými orechmi', 'D', 'ovocne', 'ovocie', [5, 5], 3,
+  'mandarinka 560, orechy 60', '',
+  ['Mandarínky olúp a rozdeľ na mesiačiky.', 'Podávaj s orechmi.'],
+  'Lúp až pred jedlom, suroviny vydržia celé dni.', 'Mesiačiky prekroj a zbav blaniek. Orechy len zomleté, nikdy nie celé.');
+r('rozok-syr', 'Rožok so smotanovým syrom a reďkovkou', 'D', 'slane', 'pecivo', [5, 5], 2,
+  'rozok 180, cerstvysyr 90, redkovka 200', 'pažítka',
+  ['Rožky prekroj a natri syrom.', 'Navrch daj reďkovku na tenké plátky a pažítku.'],
+  'Natieraj až pred jedlom.', 'Reďkovku nastrúhaj alebo vynechaj.');
+r('sunkove-rolky', 'Šunkové rolky so syrom a uhorkou', 'D', 'slane', 'pecivo', [10, 10], 2,
+  'sunka 160, cerstvysyr 100, uhorka 300, knacke 72', 'pažítka',
+  ['Plátky šunky natri syrom s pažítkou.', 'Polož na ne prúžok uhorky, zroluj a podávaj s knäckebrotom.'],
+  'V uzavretej nádobe 2 dni v chladničke.', 'Rolku nakrájaj na tenké kolieska, namiesto knäckebrotu daj mäkký chlieb.');
 r('bananovy-chlieb', 'Banánový chlieb', 'D', 'pecene', 'obilniny', [10, 60], 3,
   'banan 180, muka 70, vlocky 40, vajcia 55, olej 15, orechy 15', 'škorica, kypriaci prášok',
   ['Rúru predhrej na 175 °C.', 'Zrelé banány roztlač, vmiešaj vajcia, olej a škoricu.',

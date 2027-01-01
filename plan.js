@@ -126,6 +126,7 @@ export function cover(ing, stock) {
 }
 
 const MAINS = ['O', 'V'];
+export const weekend = d => [0, 6].includes(toDate(d).getDay());
 const RARE = ['fazula', 'cicer', 'tekvica', 'cvikla']; // not twice within a few days, not even at different meals
 const eggs = r => r.ing.some(([f, g]) => f === 'vajcia' && g >= 200);
 const gapDays = (b, start, days) => { // full days between two cookings; 0 = they touch or overlap
@@ -133,13 +134,13 @@ const gapDays = (b, start, days) => { // full days between two cookings; 0 = the
   return b.start >= e2 ? diffDays(e2, b.start) : e <= start ? diffDays(e, start) : 0;
 };
 
-// Cost of cooking rec at this place of the plan; lower is better. placed: what is around it (history and plan).
-function cost(rec, slot, start, days, placed, ctx) {
+// What is around a place of the plan (history and plan), with the days between; the same for every recipe tried there.
+const around = (placed, start, days) => placed.filter(x => x.rec).map(x => ({ ...x, gap: gapDays(x.b, start, days) }));
+// Cost of cooking rec at this place of the plan; lower is better. placed: from around().
+function cost(rec, slot, start, days, placed, ctx, work = !weekend(start)) {
   let c = 0, busy = 0; // busy: minutes of work already planned for that day
-  for (const { b, rec: o } of placed) {
-    if (!o) continue;
+  for (const { b, rec: o, gap } of placed) {
     if (b.start === start && b.slot !== slot) busy += o.act;
-    const gap = gapDays(b, start, days);
     if (o.id === rec.id) c += gap < 7 ? 150 : gap < 14 ? 60 : gap < 21 ? 25 : gap < 30 ? 8 : 0;
     if (gap < 5 && RARE.some(f => o.ing.some(x => x[0] === f) && rec.ing.some(x => x[0] === f))) c += 30;
     if (gap > 0) continue;
@@ -151,8 +152,9 @@ function cost(rec, slot, start, days, placed, ctx) {
     }
     if (main && b.slot !== slot && b.start === start) c += 10; // two big cookings in one day
   }
-  c += Math.max(0, busy + rec.act - 40) * 0.7;
-  const wd = toDate(start).getDay(), work = wd >= 1 && wd <= 5;
+  c += Math.max(0, busy + rec.act - (work ? 40 : 70)) * 0.7;
+  // Weekend mornings are for what is best straight from the pan, above all eggs; on weekdays there is no time for that.
+  if (slot === 'R' && rec.keep === 1) c += work ? 30 : eggs(rec) ? -55 : -40;
   if (work) c += Math.max(0, rec.total - 50) / 4 + Math.max(0, rec.act - 20) / 2;
   const cv = ctx.cover(rec, slot, days);
   c -= cv.part * 30;
@@ -166,6 +168,7 @@ function weekCost(mains, days) {
   let c = 0;
   if (n('ryba') < 1) c += 45; if (n('ryba') > 2 * w) c += 25;
   if (n('strukoviny') < 1) c += 35;
+  c += Math.max(0, n('sladke') - w) * 30;
   c += Math.max(0, n('maso') - 2 * w) * 30 + Math.max(0, n('hydina') - 2 * w) * 15;
   if (mains.filter(r => r && !['maso', 'hydina', 'ryba'].includes(r.main)).length < 2) c += 20;
   return c;
@@ -188,14 +191,16 @@ export function plan({ from, to, batches, recipes, people, stock = new Map(), ex
       return v;
     },
   };
-  // Empty places: each meal is cooked for 3 or 2 days. Lunch starts with 3 and dinner with 2, so they are not cooked on the same day.
+  // Empty places: each meal is cooked for 3 or 2 days, breakfast on Saturday and on Sunday for one. Lunch starts with 3 and dinner with 2, so they are not cooked on the same day.
   const gaps = [];
   for (const { id: slot } of SLOTS) {
     let day = from, long = slot === 'O' || slot === 'R' || slot === 'L';
     while (day <= to) {
       const b = batchAt(keep, day, slot);
       if (b) { day = endOf(b); continue; }
-      const next = keep.filter(k => k.slot === slot && k.start > day).map(k => k.start).sort()[0];
+      if (slot === 'R' && weekend(day)) { gaps.push({ slot, start: day, days: 1 }); day = addDays(day, 1); continue; }
+      const sat = slot === 'R' ? [addDays(day, 6 - toDate(day).getDay())] : [];
+      const next = [...sat, ...keep.filter(k => k.slot === slot && k.start > day).map(k => k.start)].sort()[0];
       const room = Math.min(next ? diffDays(day, next) : 99, diffDays(day, to) + 1);
       let n = room <= 3 ? room : room === 4 ? 2 : long ? 3 : 2;
       if (n === 1 && !(next && diffDays(day, next) < 2)) n = 2; // the last cooking may reach one day past the end
@@ -210,10 +215,10 @@ export function plan({ from, to, batches, recipes, people, stock = new Map(), ex
     const placed = [...past], picks = []; let sum = 0;
     const used = new Set(); // food at home that should be used first counts once
     for (const g of gaps) {
-      let top = null, topC = Infinity, real = 0;
+      let top = null, topC = Infinity, real = 0; const near = around(placed, g.start, g.days), work = !weekend(g.start);
       for (const rec of pool) {
         if (!fits(rec, g.slot) || rec.keep < g.days) continue;
-        let c = cost(rec, g.slot, g.start, g.days, placed, ctx);
+        let c = cost(rec, g.slot, g.start, g.days, near, ctx, work);
         for (const id of ctx.cover(rec, g.slot, g.days).have) if (used.has(id)) c += 22;
         const j = c + rnd() * 18;
         if (j < topC) { topC = j; top = rec; real = c; }
@@ -233,7 +238,7 @@ export function plan({ from, to, batches, recipes, people, stock = new Map(), ex
 
 // Other recipes for the place of batch b, the best ones first.
 export function others(b, { batches, recipes, people, stock = new Map(), exclude = [], banned = [] }) {
-  const byId = new Map(recipes.map(r => [r.id, r])), placed = batches.filter(x => x.id !== b.id).map(x => ({ b: x, rec: byId.get(x.r) }));
+  const byId = new Map(recipes.map(r => [r.id, r])), placed = around(batches.filter(x => x.id !== b.id).map(x => ({ b: x, rec: byId.get(x.r) })), b.start, b.days);
   const soon = new Set([...stock].filter(([, s]) => s.soon).map(([id]) => id));
   const ctx = { soon, cover: (rec, slot, days) => cover(scale(rec, slot, days, people, b.start).ing, stock) };
   return recipes.filter(r => r.id !== b.r && fits(r, b.slot) && r.keep >= b.days && allowed(r, exclude, banned))

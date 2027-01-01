@@ -14,8 +14,8 @@ Appka do telefónu pre rodinu: navrhuje celodenný jedálniček pre dvoch dospel
 ## Ako funguje
 
 - **Kalórie:** denný cieľ sa ráta z váhy, výšky, veku a pohybu (Mifflin–St Jeor), pri dojčení sa pripočíta 200 až 500 kcal, dieťa má orientačnú potrebu svojho veku. Deň sa delí 25 % raňajky, 10 % desiata, 30 % obed, 10 % olovrant, 25 % večera a množstvá v recepte sa prepočítajú tak, aby každý dostal porciu podľa svojho cieľa.
-- **Plán:** každé jedlo sa varí raz na 2 až 3 dni. Plánovač neopakuje jedlá zhruba mesiac, strieda druhy mäsa a prílohy, dá do týždňa rybu a strukoviny, najviac dvakrát červené mäso, nedáva veľa varenia na jeden deň a prednostne použije to, čo je doma.
-- **Rýchla večera** na obrazovke Dnes ponúkne jedlá do 30 minút, keď na dnešný večer ešte nič nie je. Prvé sú tie, na ktoré netreba nakupovať. Jedlá s `keep` 1 sa dajú variť len na jeden deň.
+- **Plán:** každé jedlo sa varí raz na 2 až 3 dni. Raňajky v sobotu a v nedeľu sú na jeden deň a sú to klasiky z panvice, hlavne vajíčka. Plánovač neopakuje jedlá zhruba mesiac, strieda druhy mäsa a prílohy, dá do týždňa rybu a strukoviny, najviac dvakrát červené mäso, nedáva veľa varenia na jeden deň a prednostne použije to, čo je doma.
+- **Rýchla večera** na obrazovke Dnes ponúkne jedlá do 30 minút, keď na dnešný večer ešte nič nie je. Prvé sú tie, na ktoré netreba nakupovať. Recepty s `keep` 1 sa dajú variť len na jeden deň.
 - **Navyše:** proteín alebo čokoľvek mimo plánu si dospelý zapíše na obrazovke Dnes, na jeden deň alebo na každý. O rovnaké kalórie sa mu zmenšia porcie, ktoré ten deň ešte len budú, a podľa toho aj nákup.
 - **Nákup** ukazuje konkrétne výrobky a balenia z Kauflandu Slovensko, značka je len pri tých, ktoré sa podarilo overiť.
 - **Hotovo** odráta suroviny zo zásob, odškrtnutie v nákupe ich do zásob pridá.
