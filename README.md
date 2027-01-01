@@ -1,0 +1,36 @@
+# Jedálniček
+
+Appka do telefónu pre rodinu: navrhuje celodenný jedálniček pre dvoch dospelých a malé dieťa, ku každému jedlu dá recept so surovinami, eviduje zásoby doma a robí nákupný zoznam. Na iPhone sa pridá na plochu ako vlastná appka (PWA), dáta sú spoločné pre oba telefóny a funguje aj bez internetu.
+
+- **Hosting:** GitHub Pages, len kód, žiadne osobné údaje. Váha, výška a vek sa zadávajú v appke a sú iba v databáze.
+- **Dáta a prihlásenie:** Firebase (Firestore + Authentication) z [`firebase-config.js`](firebase-config.js). Je to rovnaký projekt a prihlásenie ako pri Rodinnom rozpočte, Jedálniček však píše len do vlastných kolekcií `jedlo_*`. Ak má mať vlastnú databázu, stačí založiť nový projekt Firebase a vymeniť údaje v tomto súbore.
+
+## Na iPhone
+
+1. Otvor adresu appky v Safari a prihlás sa.
+2. Vyplň váhu, výšku, vek a pohyb.
+3. **Zdieľať → Pridať na plochu**.
+
+## Ako funguje
+
+- **Kalórie:** denný cieľ sa ráta z váhy, výšky, veku a pohybu (Mifflin–St Jeor), dieťa má orientačnú potrebu svojho veku. Deň sa delí 25 % raňajky, 10 % desiata, 30 % obed, 10 % olovrant, 25 % večera a množstvá v recepte sa prepočítajú tak, aby každý dostal porciu podľa svojho cieľa.
+- **Plán:** každé jedlo sa varí raz na 2 až 3 dni. Plánovač neopakuje jedlá zhruba mesiac, strieda druhy mäsa a prílohy, dá do týždňa rybu a strukoviny, najviac dvakrát červené mäso, nedáva veľa varenia na jeden deň a prednostne použije to, čo je doma.
+- **Hotovo** odráta suroviny zo zásob, odškrtnutie v nákupe ich do zásob pridá.
+- Recepty sú vlastné, písané pre túto appku, bez tuniaka a rybích konzerv. Ďalšie sa pridávajú cez **Recepty → Pridať vlastný**.
+
+## Úpravy kódu
+
+- `foods.js` potraviny a ich hodnoty na 100 g, `recipes.js` recepty (množstvá na 4 porcie), `plan.js` výpočty a plánovač bez obrazovky, `app.js` obrazovky, `store.js` databáza.
+- Kontrola receptov a výpočtov: `npm test`.
+- Po každej zmene súborov zvýš `VERSION` v [`sw.js`](sw.js) a `BUILD` v [`app.js`](app.js), aby si telefóny stiahli novú verziu.
+- Nová verzia knižnice Firebase: `npm install && npm run build`. Ikona: `python3 tools/icon.py`.
+
+## Štruktúra dát (Firestore)
+
+| Cesta | Obsah |
+|---|---|
+| `jedlo_nastavenia/main` | `people` (traja: `name`, `sex` `f`/`m`/`d`, `kg`, `cm`, `age`, `act`, `goal`, voliteľne `custom` kcal), `exclude` (čo sa neje), `banned` (recepty, ktoré sa nenavrhujú) |
+| `jedlo_plan/{RRRR-MM-DD_S}` | jedno varenie: `slot` (`R` raňajky, `D` desiata, `O` obed, `L` olovrant, `V` večera), `start`, `days`, `r` (recept), `cooked`, `used` (čo sa odrátalo zo zásob) |
+| `jedlo_zasoby/{potravina}` | `g` gramy, `null` = je toho dosť; `soon` = minúť čo najskôr; veci mimo databázy potravín majú `name` |
+| `jedlo_kosik/{potravina}` | kúpené `g`, alebo vlastná položka `name` a `done` |
+| `jedlo_recepty/{id}` | vlastný recept: `name`, `slots`, `ing` (na 4 porcie), `steps`, `text`, `portions`, `keep`, `total` |
