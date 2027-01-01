@@ -16,6 +16,8 @@ Appka do telefónu pre rodinu: navrhuje celodenný jedálniček pre dvoch dospel
 - **Kalórie:** denný cieľ sa ráta z váhy, výšky, veku a pohybu (Mifflin–St Jeor), pri dojčení sa pripočíta 200 až 500 kcal, dieťa má orientačnú potrebu svojho veku. Deň sa delí 25 % raňajky, 10 % desiata, 30 % obed, 10 % olovrant, 25 % večera a množstvá v recepte sa prepočítajú tak, aby každý dostal porciu podľa svojho cieľa.
 - **Výživové hodnoty:** pri každom recepte (porcia každého človeka aj 100 g) a za celý deň na obrazovke Dnes: energia, tuky a z toho nasýtené, sacharidy a z toho cukry, vláknina, bielkoviny, soľ, 5 minerálov a 5 vitamínov. Pri dni je vedľa odporúčané množstvo (EFSA, nasýtené tuky WHO). Sú vyrátané zo surovín pred varením, soľ pridaná pri varení v nich nie je.
 - **Plán:** každé jedlo sa varí raz na 2 až 3 dni. Raňajky v sobotu a v nedeľu sú na jeden deň a sú to klasiky z panvice, hlavne vajíčka. Plánovač neopakuje jedlá zhruba mesiac, strieda druhy mäsa a prílohy, dá do týždňa rybu a strukoviny, najviac dvakrát červené mäso, stráži, aby nasýtené tuky dávali v priemere menej než 10 % energie a aby pritom neubudlo vápnika, nedáva veľa varenia na jeden deň a prednostne použije to, čo je doma.
+- **Zvyšky z balení:** keď recept minie len časť konzervy, smotany, tvarohu a podobne, plánovač dá na najbližšie dni ďalšie jedlo, ktoré zvyšok použije. Pri recepte je napísané, kam zvyšok pôjde, v Nákupe čo ostane nevyužité. Keď by otvorené balenie do ďalšieho jedla nevydržalo, v nákupe je nové.
+- **Ceny:** pri každej surovine v recepte aj v nákupe, s celkovým súčtom a s tým, koľko je už kúpené. Sú to bežné ceny bez zliav, odhady sú označené „asi“. Cez **Nákup → Upraviť ceny** sa dajú opraviť, platia potom na oboch telefónoch.
 - **Rýchla večera** na obrazovke Dnes ponúkne jedlá do 30 minút, keď na dnešný večer ešte nič nie je. Prvé sú tie, na ktoré netreba nakupovať. Recepty s `keep` 1 sa dajú variť len na jeden deň.
 - **Navyše:** proteín alebo čokoľvek mimo plánu si dospelý zapíše na obrazovke Dnes, na jeden deň alebo na každý. O rovnaké kalórie sa mu zmenšia porcie, ktoré ten deň ešte len budú, a podľa toho aj nákup.
 - **Polievky:** v každom týždni (pondelok až nedeľa) sa navrhnú dve varenia polievky, nikdy nie dve polievky na ten istý deň.
@@ -27,7 +29,8 @@ Appka do telefónu pre rodinu: navrhuje celodenný jedálniček pre dvoch dospel
 
 ## Úpravy kódu
 
-- `kaufland.js` čo presne kúpiť v Kauflande: výrobok, značka a balenie ku každej potravine. Keď Kaufland niečo zmení, stačí upraviť riadok tu.
+- `prices.js` ceny: za kilogram, kus alebo balenie, odhad má pred cenou `~`. Nová potravina tu potrebuje riadok.
+- `kaufland.js` čo presne kúpiť v Kauflande: výrobok, značka, balenie a koľko dní vydrží po otvorení ku každej potravine. Keď Kaufland niečo zmení, stačí upraviť riadok tu.
 - `boxes.js` ako sa ktorý recept balí do krabičiek a koľko miesta zaberú suroviny. Nový recept na 2 a viac dní tu potrebuje riadok.
 - `push.js` text hlásenia a jeho odoslanie cez Firebase Cloud Messaging. Server netreba: správu pošle telefón, ktorý zmenu urobil. Použije na to kľúč účtu služby s jedinou rolou *Firebase Cloud Messaging API Admin*, ktorý sa vkladá v appke a je uložený iba v databáze. **Kľúč nikdy nepatrí do tohto repozitára.**
 - `foods.js` potraviny, ich energia, bielkoviny, sacharidy a tuky na 100 g, `nutrients.js` ostatné hodnoty (USDA SR28 a etikety) a odporúčané denné množstvá (nová potravina potrebuje riadok v oboch), `recipes.js` recepty (množstvá na 4 porcie), `plan.js` výpočty a plánovač bez obrazovky, `app.js` obrazovky, `store.js` databáza.
@@ -42,8 +45,9 @@ Appka do telefónu pre rodinu: navrhuje celodenný jedálniček pre dvoch dospel
 | `jedlo_nastavenia/main` | `people` (traja: `name`, `sex` `f`/`m`/`d`, `kg`, `cm`, `age`, `act`, `goal`, `milk` = kcal navyše pri dojčení, voliteľne `custom` kcal), `exclude` (čo sa neje), `banned` (recepty, ktoré sa nenavrhujú), `boxes` (`sizes` objemy krabičiek v ml, `all` či sa balia aj porcie na prvý deň) |
 | `jedlo_plan/{RRRR-MM-DD_S}` | jedno varenie: `slot` (`R` raňajky, `D` desiata, `O` obed, `L` olovrant, `V` večera), `start`, `days`, `r` (recept), `cooked`, `used` (čo sa odrátalo zo zásob) |
 | `jedlo_zasoby/{potravina}` | `g` gramy, `null` = je toho dosť; `soon` = minúť čo najskôr; veci mimo databázy potravín majú `name` |
-| `jedlo_kosik/{potravina}` | kúpené `g`, alebo vlastná položka `name` a `done` |
+| `jedlo_kosik/{potravina}` | kúpené `g`, alebo vlastná položka `name`, `done` a voliteľne `price` |
 | `jedlo_navyse/{id}` | zjedené mimo plánu: `who` (0 alebo 1, poradie v `people`), `name`, `kcal`, `p`, `day`, `from` (od ktorého jedla sa zmenšia porcie), pri `daily` aj `to`, `skip`, `first` |
 | `jedlo_recepty/{id}` | vlastný recept: `name`, `slots`, `ing` (na 4 porcie), `steps`, `text`, `portions`, `keep`, `total` |
 | `jedlo_telefony/{id}` | telefón, ktorý dostáva hlásenia: `name`, `at`; `id` je Firebase Installation ID |
+| `jedlo_nastavenia/ceny` | opravené ceny: `{potravina}` = eurá za jednotku z `prices.js`, `0` = platí pôvodná |
 | `jedlo_nastavenia/hlasenia` | kľúč na posielanie hlásení: `email`, `pem`, `kid` |

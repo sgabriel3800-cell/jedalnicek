@@ -3,17 +3,20 @@ import { FOODS, DEPTS, COMMON } from './foods.js';
 import { RECIPES } from './recipes.js';
 import { SIZES, readSizes } from './boxes.js';
 import { ROWS, daily } from './nutrients.js';
+import { CHECKED, cost, priceOf, readEuro, total } from './prices.js';
 import * as P from './plan.js';
 import { access, dayMap, news, readKey, send, tryKey } from './push.js';
 
 // Shown in Nastavenia; keep equal to the number in sw.js VERSION.
-const BUILD = 13;
+const BUILD = 14;
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const NF = new Intl.NumberFormat('sk-SK', { maximumFractionDigits: 0 });
 const NF1 = new Intl.NumberFormat('sk-SK', { maximumFractionDigits: 1 });
 const n0 = v => NF.format(Math.round(v)), n10 = v => NF.format(Math.round(v / 10) * 10);
+const NF2 = new Intl.NumberFormat('sk-SK', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const eur = (v, est) => `${est ? 'asi\u00a0' : ''}${NF2.format(v)}\u00a0€`;
 const today = () => P.ymd(new Date());
 const MG = ['januára', 'februára', 'marca', 'apríla', 'mája', 'júna', 'júla', 'augusta', 'septembra', 'októbra', 'novembra', 'decembra'];
 const WD = ['nedeľa', 'pondelok', 'utorok', 'streda', 'štvrtok', 'piatok', 'sobota'], WS = ['ne', 'po', 'ut', 'st', 'št', 'pi', 'so'];
@@ -26,8 +29,8 @@ const X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L
 const PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 
 /* ---------- data: everything is shared by both phones ---------- */
-const C = { plan: 'jedlo_plan', stock: 'jedlo_zasoby', cart: 'jedlo_kosik', own: 'jedlo_recepty', extra: 'jedlo_navyse', phones: 'jedlo_telefony' }, SET = 'jedlo_nastavenia/main', KEY = 'jedlo_nastavenia/hlasenia';
-const S = { plan: [], stock: new Map(), cart: new Map(), own: [], extra: [], phones: [], key: null, set: null }, got = {};
+const C = { plan: 'jedlo_plan', stock: 'jedlo_zasoby', cart: 'jedlo_kosik', own: 'jedlo_recepty', extra: 'jedlo_navyse', phones: 'jedlo_telefony' }, SET = 'jedlo_nastavenia/main', KEY = 'jedlo_nastavenia/hlasenia', PRICE = 'jedlo_nastavenia/ceny';
+const S = { plan: [], stock: new Map(), cart: new Map(), own: [], extra: [], phones: [], key: null, prices: {}, set: null }, got = {};
 let me = null, subs = [], day = today(), last = day, wstart = day, snacks = false;
 let recs = RECIPES, recBy = new Map(RECIPES.map(r => [r.id, r]));
 const SID = new Set(P.SLOTS.map(s => s.id)), DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -68,6 +71,7 @@ function startData() {
     if (s.exists || !s.metadata || !s.metadata.fromCache) got.key = true;
     setTimeout(newsReady); render();
   }, err));
+  subs.push(db.doc(PRICE).onSnapshot(s => { S.prices = s.exists ? s.data() : {}; render(); }, err));
   subs.push(db.doc(SET).onSnapshot(s => {
     S.set = s.exists ? s.data() : null;
     // A missing document may only mean that the phone is offline and has not read it yet.
@@ -345,7 +349,9 @@ function renderRecipe() {
     ${recipeNutr(sc)}
     <h3 class="sub">Suroviny${days > 1 ? '' : ' na 1 deň'}</h3>
     ${days > 1 ? `<div class="seg" role="radiogroup" aria-label="Množstvo surovín"><input type="radio" name="one" id="one0" ${cur.one ? '' : 'checked'}><label for="one0">Na ${days} ${dni(days)}</label><input type="radio" name="one" id="one1" ${cur.one ? 'checked' : ''}><label for="one1">Na 1 deň</label></div>` : ''}
-    <ul class="ings">${ing.map(([id, g]) => `<li>${S.stock.size ? OK.replace('<svg', `<svg class="${id === 'voda' || miss.has(id) ? 'no' : ''}"`) : ''}<span class="t">${product(id)}</span><span class="v">${P.amount(id, g)}</span></li>`).join('')}</ul>
+    <ul class="ings">${ing.map(([id, g]) => `<li>${S.stock.size ? OK.replace('<svg', `<svg class="${id === 'voda' || miss.has(id) ? 'no' : ''}"`) : ''}<span class="t">${product(id)}</span><span class="v">${P.amount(id, g)}${id === 'voda' ? '' : `<small>${priceTag(id, g)}</small>`}</span></li>`).join('')}</ul>
+    ${ingSum(ing, cur.one ? 1 : days)}
+    ${b && !b.cooked ? restBox(b) : ''}
     ${r.spice ? `<p class="mute" style="padding-top:10px">Na dochutenie: ${esc(r.spice)}</p>` : ''}
     ${S.stock.size ? '<p class="hint" style="padding-top:6px">Fajka znamená, že je toho doma dosť.</p>' : ''}
     ${rice && r.keep === 3 && days > 1 && !cur.one ? `<p class="hint" style="padding-top:6px">Ryžu var každý deň čerstvú, na jeden deň ${P.weight(P.roundG('ryza', rice[1] * sc.one))} suchej.</p>` : ''}
@@ -358,6 +364,20 @@ function renderRecipe() {
       : `<button class="pri" data-act="place" data-r="${r.id}">Zaradiť do plánu</button>`}
       ${r.own ? `<button class="lnk" data-act="own" data-r="${r.id}">Upraviť recept</button>` : ''}
       <button class="lnk" data-act="ban" data-r="${r.id}">${banned().includes(r.id) ? 'Znova navrhovať' : 'Tento recept nenavrhovať'}</button></div>`;
+}
+const priceTag = (id, g) => { const c = cost(id, g, S.prices); return eur(c.v, c.est); };
+function ingSum(ing, days) {
+  const t = total(ing.filter(([id]) => id !== 'voda'), S.prices);
+  return `<p class="isum"><span>Suroviny spolu</span><b>${eur(t.v, t.est)}</b></p>${days > 1 ? `<p class="hint">Na deň pre všetkých ${eur(t.v / days, t.est)}. Ráta sa len použité množstvo, v nákupe sú celé balenia.</p>` : ''}`;
+}
+// What to do with opened packs: which rest this meal takes and where the rest of it goes.
+const ON = ['v nedeľu', 'v pondelok', 'v utorok', 'v stredu', 'vo štvrtok', 'v piatok', 'v sobotu'], TILL = ['nedele', 'pondelka', 'utorka', 'stredy', 'štvrtka', 'piatka', 'soboty'];
+const shortDay = (names, d) => `${names[P.toDate(d).getDay()]} ${P.toDate(d).getDate()}. ${P.toDate(d).getMonth() + 1}.`;
+const shortName = id => foodName(id).replace(/ (\(|v konzerve|v náleve).*/, '');
+function restBox(b) {
+  const x = P.leftovers({ batches: S.plan, recipes: recs, people: people(), stock: foodStock() }), take = x.take.get(b.id) || [], left = x.left.get(b.id) || [];
+  if (!take.length && !left.length) return '';
+  return `<div class="rest"><b>Otvorené balenia</b><ul>${take.map(t => `<li>${shortName(t.id)}: zober najprv zvyšok z ${shortDay(TILL, t.from.start)}, je ho ${P.amount(t.id, t.g)}.</li>`).join('')}${left.map(l => `<li>${shortName(l.id)}: ostane ${P.amount(l.id, l.g)}. ${l.next ? `Odlož do krabičky, ${shortDay(ON, l.next.start)} sa použije do jedla ${esc(recBy.get(l.next.r).name)}.` : `V pláne už na to nič nie je, treba to minúť do ${shortDay(TILL, l.until)}`}</li>`).join('')}</ul></div>`;
 }
 function boxes(r, slot, days, start) {
   const o = boxOpts(), x = P.boxesFor(r, slot, days, people(), start, o);
@@ -380,11 +400,11 @@ function openSwap(b, title, quick = false) {
   $('#sdays').hidden = !quick || !!P.batchAt(S.plan, P.addDays(b.start, 1), b.slot); $('#sd1').checked = true;
   $('#sname').textContent = title; $('#sq').value = ''; renderSwap(); $('#sdlg').showModal(); $('#sdlg').scrollTop = 0;
 }
-function missText(cv) { return !S.stock.size ? '' : cv.missing.length ? `chýba ${listText(cv.missing.map(x => x[0]), 3).toLowerCase()}` : 'všetko je doma'; }
+function missText(cv, rest = []) { const l = cv.missing.map(x => x[0]).filter(id => !rest.includes(id)); return !S.stock.size ? '' : l.length ? `chýba ${listText(l, 3).toLowerCase()}` : 'všetko je doma'; }
 function renderSwap() {
   const fast = !$('#stime').hidden && $('#st0').checked, all = fast ? P.quick(sw.list) : sw.list;
   const q = P.norm($('#sq').value.trim()), l = all.filter(x => !q || P.norm(x.rec.name).includes(q) || x.rec.ing.some(([id]) => P.norm(foodName(id)).includes(q)));
-  $('#slist').innerHTML = (sw.quick && !S.stock.size ? '<p class="hint">Zapíš do Zásob, čo máte doma, a prvé budú jedlá, na ktoré netreba nakupovať.</p>' : '') + (l.length ? `<ul class="rows">${l.slice(0, q || fast ? 60 : 12).map(x => `<li><button class="row" data-act="pick" data-r="${x.rec.id}"><span class="sw2" ${kv(x.rec.main)}></span><span class="t">${esc(x.rec.name)}<small>${[KIND[x.rec.main], `${x.rec.total} min`, missText(x.cover)].filter(Boolean).join(', ')}</small></span></button></li>`).join('')}</ul>` : '<p class="mute" style="padding:16px 0">Nič také tu nie je.</p>');
+  $('#slist').innerHTML = (sw.quick && !S.stock.size ? '<p class="hint">Zapíš do Zásob, čo máte doma, a prvé budú jedlá, na ktoré netreba nakupovať.</p>' : '') + (l.length ? `<ul class="rows">${l.slice(0, q || fast ? 60 : 12).map(x => `<li><button class="row" data-act="pick" data-r="${x.rec.id}"><span class="sw2" ${kv(x.rec.main)}></span><span class="t">${esc(x.rec.name)}<small>${[KIND[x.rec.main], `${x.rec.total} min`, x.rest.length ? `minie zvyšok: ${x.rest.map(shortName).join(', ').toLowerCase()}` : '', missText(x.cover, x.rest)].filter(Boolean).join(', ')}</small></span></button></li>`).join('')}</ul>` : '<p class="mute" style="padding:16px 0">Nič také tu nie je.</p>');
 }
 $('#sq').addEventListener('input', renderSwap);
 $('#stime').addEventListener('change', renderSwap);
@@ -490,22 +510,50 @@ function renderShop() {
   buyNow = new Map(sh.buy.map(x => [x.id, x.g]));
   const own = [...S.cart].filter(([, x]) => x.name && !x.done).sort((a, b) => (a[1].at || 0) - (b[1].at || 0));
   const done = [...S.cart].filter(([id, x]) => x.name ? x.done : isFood(id) && x.g > 0 && freshCart(x));
-  const row = (act, id, name, v, small, on) => `<li><button class="row ${on ? 'on' : ''}" role="checkbox" aria-checked="${!!on}" data-act="${act}" data-id="${id}"><span class="ck">${OK}</span><span class="t">${name}${small ? `<small>${esc(small)}</small>` : ''}</span><span class="v">${v}</span></button></li>`;
+  const row = (act, id, name, v, small, on) => `<li><button class="row ${on ? 'on' : ''}" role="checkbox" aria-checked="${!!on}" data-act="${act}" data-id="${id}"><span class="ck">${OK}</span><span class="t">${name}${small ? `<small>${esc(small)}</small>` : ''}</span><span class="v">${v}</span></button></li>`, price = (id, g) => `<small>${priceTag(id, g)}</small>`;
   const use = u => u.length > 1 ? `${u[0]} a ešte ${u.length - 1} ${u.length === 2 ? 'jedlo' : u.length < 6 ? 'jedlá' : 'jedál'}` : u[0];
   let h = DEPTS.map(([d, n]) => {
     const l = sh.buy.filter(x => FOODS.get(x.id).dept === d).sort((a, b) => foodName(a.id).localeCompare(foodName(b.id), 'sk'));
-    return l.length ? `<h2 class="sub">${n}</h2><ul class="rows">${l.map(x => row('buy', x.id, product(x.id), P.packText(x.id, x.g), use(x.use))).join('')}</ul>` : '';
+    return l.length ? `<h2 class="sub">${n}</h2><ul class="rows">${l.map(x => row('buy', x.id, product(x.id), P.packText(x.id, x.g) + price(x.id, x.g), use(x.use))).join('')}</ul>` : '';
   }).join('');
   if (sh.buy.length) h += '<p class="hint" style="padding-top:12px">Výrobky a balenia sú z Kauflandu. Kde značka chýba, vezmi ktorúkoľvek.</p>';
-  if (own.length) h += `<h2 class="sub">Ostatné</h2><ul class="rows">${own.map(([id, x]) => row('xbuy', id, esc(x.name), '', '')).join('')}</ul>`;
+  if (own.length) h += `<h2 class="sub">Ostatné</h2><ul class="rows">${own.map(([id, x]) => row('xbuy', id, esc(x.name), x.price > 0 ? eur(x.price) : '', '')).join('')}</ul>`;
   if (!sh.buy.length) h = `<div class="empty"><b>${S.plan.some(b => !b.cooked && b.start >= t) ? 'Na tieto jedlá máte všetko doma' : 'Zatiaľ nie je čo nakúpiť'}</b>${S.plan.some(b => !b.cooked && b.start >= t) ? '' : '<p>Nákup sa vytvorí sám z jedálnička.</p><button class="pri" data-act="gen">Navrhnúť jedálniček</button>'}</div>` + h;
   if (sh.assumed.length) h += `<details><summary>Rátam, že toho máte dosť (${sh.assumed.length})</summary><p>${esc(listText(sh.assumed, 99))}</p></details>`;
   if (sh.spice.length) h += `<details><summary>Korenie a dochutenie</summary><p>Skontroluj, či máte: ${esc(sh.spice.join(', '))}.</p></details>`;
-  if (done.length) h += `<h2 class="sub">Kúpené</h2><ul class="rows">${done.map(([id, x]) => row(x.name ? 'xback' : 'back', id, x.name ? esc(x.name) : product(id), x.name ? '' : P.packText(id, x.g), '', true)).join('')}</ul><button class="lnk" data-act="sweep">Vyčistiť kúpené</button>`;
+  if (done.length) h += `<h2 class="sub">Kúpené</h2><ul class="rows">${done.map(([id, x]) => row(x.name ? 'xback' : 'back', id, x.name ? esc(x.name) : product(id), x.name ? (x.price > 0 ? eur(x.price) : '') : P.packText(id, x.g) + price(id, x.g), '', true)).join('')}</ul><button class="lnk" data-act="sweep">Vyčistiť kúpené</button>`;
+  // The whole shopping: what is still to be bought and what is in the cart already.
+  const own2 = l => l.reduce((a, [, x]) => a + (x.price > 0 ? x.price : 0), 0), a = total(sh.buy.map(x => [x.id, x.g]), S.prices), c = total(done.filter(([, x]) => !x.name).map(([id, x]) => [id, x.g]), S.prices);
+  const toBuy = a.v + own2(own), inCart = c.v + own2(done.filter(([, x]) => x.name)), est = a.est + c.est, bare = [...own, ...done.filter(([, x]) => x.name)].filter(([, x]) => !(x.price > 0)).length;
+  priced = [...sh.buy.map(x => x.id), ...done.filter(([, x]) => !x.name).map(([id]) => id)].filter((id, i, l) => l.indexOf(id) === i);
+  if (toBuy + inCart > 0) h = `<div class="total"><p><span>Celý nákup</span><b>${eur(toBuy + inCart, est)}</b></p>${inCart ? `<p class="part"><span>Už kúpené</span><span>${eur(inCart, c.est)}</span></p><p class="part"><span>Ešte kúpiť</span><span>${eur(toBuy, a.est)}</span></p>` : ''}
+    <p class="hint">Bežné ceny v Kauflande bez zliav (${CHECKED}).${est ? ` Pri cene s „asi“ ide o odhad (${est}), oprav ju podľa bločku.` : ''}${bare ? ' Čo ste dopísali bez ceny, v súčte nie je.' : ''}</p><button class="lnk" data-act="prices">Upraviť ceny</button></div>` + h;
+  const rest = [...P.leftovers({ batches: S.plan.filter(b => b.start >= t), recipes: recs, people: people(), stock: foodStock() }).left.values()].flat().filter(x => !x.next);
+  if (rest.length) h += `<details><summary>Z balení ostane (${rest.length})</summary><p>Na tieto zvyšky už v pláne nič nie je:</p><ul class="left">${rest.map(x => `<li>${shortName(x.id)} ${P.amount(x.id, x.g)}, minúť do ${shortDay(TILL, x.until)}</li>`).join('')}</ul></details>`;
   const open = [...box.querySelectorAll('details')].map(d => d.open && d.querySelector('summary').textContent.slice(0, 6));
   box.innerHTML = h;
   for (const d of box.querySelectorAll('details')) if (open.includes(d.querySelector('summary').textContent.slice(0, 6))) d.open = true;
 }
+/* ---------- prices ---------- */
+let priced = []; // foods in the shopping list
+const priceNote = id => { const p = priceOf(id, S.prices); return `${perWhat(id)}${p.own ? ', vaša cena' : p.est ? ', odhad' : ''}`; };
+const perWhat = id => { const o = FOODS.get(id), u = priceOf(id).unit; return id === 'cesnak' ? 'za hlavičku' : id === 'vajcia' ? 'za 10 ks' : u === 'kg' ? 'za 1 kg' : u === 'ks' ? 'za 1 ks' : `za ${P.weight(o.shop.label, o.ml || o.shop.ml)}`; };
+function renderPrices() {
+  const line = (id, name, small, v) => `<li class="prow"><label for="c-${id}"><span class="t">${name}<small>${small}</small></span></label><input class="in" id="c-${id}" data-id="${id}" inputmode="decimal" value="${v ? NF2.format(v) : ''}" aria-describedby="chint"><span>€</span></li>`;
+  const ids = [...priced].sort((a, b) => DEPTS.findIndex(d => d[0] === FOODS.get(a).dept) - DEPTS.findIndex(d => d[0] === FOODS.get(b).dept) || foodName(a).localeCompare(foodName(b), 'sk'));
+  const own = [...S.cart].filter(([, x]) => x.name);
+  $('#cbody').innerHTML = `<ul class="rows">${ids.map(id => line(id, product(id), priceNote(id), priceOf(id, S.prices).v)).join('')}</ul>${own.length ? `<h3 class="sub">Ostatné</h3><ul class="rows">${own.map(([id, x]) => line(id, esc(x.name), 'spolu', x.price)).join('')}</ul>` : ''}`;
+}
+$('#cbody').addEventListener('change', e => {
+  const el = e.target, id = el.dataset.id, v = readEuro(el.value), x = S.cart.get(id); if (!id) return;
+  if (v === null) { toast('Cenu napíš ako 1,29'); el.select(); return; }
+  if (x && x.name) { const y = { ...x, price: v }; S.cart.set(id, y); put(`${C.cart}/${id}`, y); }
+  else { S.prices = { ...S.prices, [id]: v }; db.doc(PRICE).merge({ [id]: v }).catch(fail); } // 0 = the price from prices.js again
+  // Only this line is redrawn, so that the keyboard stays open for the next field.
+  const food = !(x && x.name), now = food ? priceOf(id, S.prices).v : v; el.value = now ? NF2.format(now) : '';
+  if (food) el.closest('li').querySelector('small').textContent = priceNote(id);
+  render();
+});
 // Bought food goes straight to the food at home.
 function buy(id) {
   const g = buyNow.get(id); if (!g) return;
@@ -729,6 +777,7 @@ const batchBy = id => S.plan.find(b => b.id === id);
 const ACTS = {
   close: el => el.closest('dialog').close(),
   gen: askPlan,
+  prices: () => { renderPrices(); $('#cdlg').showModal(); $('#cdlg').scrollTop = 0; },
   open: el => { const b = batchBy(el.dataset.id); if (b) openRecipe({ bid: b.id, day: view() === 'dnes' ? day : b.start }); },
   rec: el => openRecipe({ rid: el.dataset.r }),
   cook: el => { const b = batchBy(el.dataset.id); if (!b) return; const on = !b.cooked; cook(b, on); if ($('#rdlg').open) $('#rdlg').close(); toast(on ? 'Hotovo, suroviny sú odrátané' : 'Vrátené, suroviny sú späť v zásobách'); },

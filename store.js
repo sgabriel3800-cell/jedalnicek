@@ -33,6 +33,7 @@ function docRef(path) {
   return {
     id: r.id, path,
     set: data => setDoc(r, data),
+    merge: data => setDoc(r, data, { merge: true }), // only the given fields change
     delete: () => deleteDoc(r),
     // Adds n to a number field on the server, so two phones changing it at once both count.
     bump: (field, n, extra) => setDoc(r, { ...extra, [field]: increment(n) }, { merge: true }),

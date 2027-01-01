@@ -5,6 +5,7 @@ import { FOODS } from '../foods.js';
 import { SHOP } from '../kaufland.js';
 import { RECIPES } from '../recipes.js';
 import { SIZES, fit, hasLayout, layoutOf, readSizes } from '../boxes.js';
+import { PRICES, cost, readEuro, total } from '../prices.js';
 import * as P from '../plan.js';
 import { MORE, ROWS, daily } from '../nutrients.js';
 import { readFileSync } from 'node:fs';
@@ -347,6 +348,59 @@ test('shopping: needs less what is at home, in packs', () => {
   assert.deepEqual(P.shopping({ batches, recipes: RECIPES, people, from, stock: bought }).buy, [], 'nothing is asked for twice');
   assert.equal(P.packed('knacke', 264), 250); assert.equal(P.packed('knacke', 290), 500); assert.equal(P.packed('chia', 20), 300);
   assert.equal(P.packed('vajcia', 605), 1100); assert.equal(P.packed('cesnak', 20), 50);
+});
+
+test('opened packs: what is bought, what spoils and which meal takes the rest', () => {
+  const o = (l, home, rest) => P.opened('cicer', l, home, rest), near = (a, b, m) => assert.ok(Math.abs(a - b) < 0.001, `${m}: ${a}`); // a can has 240 g and keeps 4 days
+  let rest = []; near(o([[0, 120], [3, 120]], 0, rest).waste, 0, 'both halves eaten'); assert.equal(o([[0, 120], [3, 120]]).buy, 1); assert.deepEqual(rest, [[120, 1], [0, -1]]);
+  rest = []; const late = o([[0, 120], [6, 120]], 0, rest); assert.equal(late.buy, 2, 'after 6 days a new can'); near(late.waste, 0.5 + 0.3, 'late'); assert.deepEqual(rest, [[120, -1], [120, -1]]);
+  assert.equal(o([[0, 250]]).buy, 1, 'a few grams are not worth a can'); near(o([[0, 230]]).waste, 0, 'and not a leftover');
+  assert.equal(o([[0, 360]], 480).buy, 0); assert.equal(o([[0, 600]], 240).buy, 2); near(o([], 120).waste, 0.3, 'a half at home waits to be used');
+});
+
+const canned = (id, g) => ({ id, name: id, slots: 'OV', main: 'strukoviny', side: id, act: 10, total: 20, keep: 3, spice: '', steps: [], ing: [['cicer', g], ['ryza', 300]] });
+test('opened packs: the recipe says where the rest goes, shopping counts a new pack when it would spoil', () => {
+  const rs = [canned('a', 36), canned('b', 36)], at = (start, r, x) => ({ id: `${start}_O`, slot: 'O', start, days: 2, r, cooked: false, ...x }), half = P.scale(rs[0], 'O', 2, people).ing[0][1];
+  assert.ok(half > 30 && half < 120, `less than half a can: ${half}`);
+  const soon = [at('2027-01-04', 'a'), at('2027-01-07', 'b')], late = [at('2027-01-04', 'a'), at('2027-01-11', 'b')], q = batches => ({ batches, recipes: rs, people, stock: new Map(), from: '2027-01-04' });
+  const a = P.leftovers(q(soon)), x = a.left.get('2027-01-04_O')[0];
+  assert.equal(x.next.id, '2027-01-07_O'); assert.equal(x.g, 240 - half); assert.equal(x.until, '2027-01-08'); assert.equal(a.take.get('2027-01-07_O')[0].from.id, '2027-01-04_O');
+  assert.equal(P.leftovers(q(late)).left.get('2027-01-04_O')[0].next, null);
+  const cans = l => P.shopping(q(l)).buy.find(y => y.id === 'cicer').g / 240; assert.equal(cans(soon), 1); assert.equal(cans(late), 2);
+  assert.equal(P.leftovers({ ...q(soon), stock: new Map([['cicer', { g: null }]]) }).left.size, 0, 'nobody knows how much is at home');
+  assert.equal(P.leftovers(q(soon.map(b => ({ ...b, cooked: true })))).left.size, 0);
+  // Changing a meal: what finishes the can is marked and comes first.
+  const l = P.others({ ...at('2027-01-07', 'zzz') }, { ...q([soon[0]]), recipes: [canned('a', 36), { ...canned('b', 36), ing: [['fazula', 36], ['ryza', 300]] }, { ...canned('c', 36), side: 'x' }] });
+  assert.equal(l[0].rec.id, 'c'); assert.deepEqual(l[0].rest, ['cicer']); assert.deepEqual(l.find(y => y.rec.id === 'b').rest, []);
+});
+
+test('opened packs: the plan uses up what it opens', () => {
+  const kinds = new Map(); let waste = 0, rests = 0, used = 0;
+  for (let w = 0; w < 10; w++) {
+    const { set } = P.plan({ from, to: P.addDays(from, 6), batches: [], recipes: RECIPES, people, rnd: seeded(w + 40) }), x = P.leftovers({ batches: set, recipes: RECIPES, people });
+    for (const [bid, l] of x.left) for (const r of l) {
+      const b = set.find(y => y.id === bid), o = FOODS.get(r.id); if (r.next) { assert.ok(P.diffDays(b.start, r.next.start) <= o.open && b.start <= r.next.start, bid); } else waste += r.g / o.pack;
+      if (o.unit === 'konzerva') { rests++; if (r.next) used++; }
+    }
+  }
+  assert.ok(waste / 10 < 1.5, `packs left over in a week: ${waste / 10}`); assert.ok(rests - used <= 5 && used > 0, `cans left open in 10 weeks: ${rests - used} of ${rests}`);
+  // Half a can at home is used.
+  let n = 0; for (let w = 0; w < 6; w++) { const { set } = P.plan({ from, to: P.addDays(from, 6), batches: [], recipes: RECIPES, people, stock: new Map([['kokosmlieko', { g: 200 }]]), rnd: seeded(w + 60), tries: 20 }); n += set.some(b => byId.get(b.r).ing.some(([f]) => f === 'kokosmlieko')); }
+  assert.ok(n >= 5, `coconut milk used in ${n} of 6`);
+});
+
+test('prices: every food has one, packs and pieces add up, a corrected price counts', () => {
+  for (const o of FOODS.values()) {
+    if (o.id === 'voda') continue; const p = PRICES.get(o.id); assert.ok(p && p.v > 0, o.id);
+    assert.ok(p.unit === 'kg' || (p.unit === 'ks' ? o.piece : p.unit === 'bal' && o.pack) > 0, `${o.id} ${p.unit}`);
+    const kg = cost(o.id, 1000).v; assert.ok(kg > 0.5 && kg < 35, `${o.id}: ${kg.toFixed(2)} € / kg`);
+  }
+  for (const id of PRICES.keys()) assert.ok(FOODS.has(id), id);
+  const near = (a, b) => assert.ok(Math.abs(a - b) < 0.001, `${a} ${b}`);
+  near(cost('cicer', 480).v, 1.52); near(cost('uhorka', 600).v, 1.98); near(cost('mrkva', 500).v, 0.645); near(cost('cicer', 240, { cicer: 1 }).v, 1); near(cost('cicer', 240, { cicer: 0 }).v, 0.76);
+  assert.equal(cost('zeler', 100).est, false); assert.equal(cost('spenat', 100).est, true); assert.equal(cost('spenat', 100, { spenat: 5 }).est, false);
+  const t = total([['cicer', 240], ['spenat', 1000]]); near(t.v, 5.26); assert.equal(t.est, 1);
+  for (const [text, v] of [['1,29', 1.29], ['1.29 €', 1.29], ['2', 2], ['', 0], ['abc', null], ['-1', null], ['1,299', null], ['0', null]]) assert.equal(readEuro(text), v, text);
 });
 
 test('reading foods from text', () => {

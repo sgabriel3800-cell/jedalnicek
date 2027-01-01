@@ -113,12 +113,12 @@ export const DEPTS = [
 ];
 
 export const FOODS = new Map(TABLE.trim().split('\n').map(line => {
-  const [id, name, dept, nut, cook, unit, stems] = line.split('|'), shop = SHOP.get(id) || { name, brand: '', pack: 0, label: 0 };
+  const [id, name, dept, nut, cook, unit, stems] = line.split('|'), shop = SHOP.get(id) || { name, brand: '', pack: 0, label: 0, open: 0 };
   const [kcal, p, c, f] = nut.split(' ').map(Number);
   const [u, g] = unit.split(' ');
   return [id, {
     id, name, dept, kcal, p, c, f, ...MORE.get(id), cook: +cook,
-    ml: u === 'ml', unit: u && u !== 'ml' ? u : '', piece: +g || 0, pack: shop.pack, shop,
+    ml: u === 'ml', unit: u && u !== 'ml' ? u : '', piece: +g || 0, pack: shop.pack, open: shop.open, shop,
     stems: stems.split(',').map(s => s.trim().split(' ')),
   }];
 }));
