@@ -247,14 +247,14 @@ export function shopping({ batches, recipes, people, stock, from, to }) {
     const s = stock.get(id);
     if (s && s.g === null) { assumed.push(id); continue; }
     const miss = g - (s && s.g > 0 ? s.g : 0);
-    if (miss > g * 0.03 && miss > 2) buy.push({ id, need: miss, g: packed(id, miss), use: use.get(id) });
+    if (miss > g * (id === 'vajcia' ? 0.03 : 0.1) && miss > 2) buy.push({ id, need: miss, g: packed(id, miss), use: use.get(id) });
   }
   return { buy, assumed, spice: [...spice].sort((a, b) => a.localeCompare(b, 'sk')) };
 }
-// Rounded up to what can be bought.
+// Rounded up to what can be bought; another pack is not worth it for less than a tenth of it, except for eggs.
 export function packed(id, g) {
-  const o = FOODS.get(id), up = n => Math.ceil(g / n - 0.02) * n;
-  return o.pack ? up(o.pack) : o.piece ? up(o.piece) : up(g > 250 ? 50 : 25);
+  const o = FOODS.get(id), up = (n, off = 0.02) => Math.max(1, Math.ceil(g / n - off)) * n;
+  return o.pack ? up(o.pack, id === 'vajcia' ? 0.02 : 0.1) : o.piece ? up(o.piece) : up(g > 250 ? 50 : 25);
 }
 
 /* ---------- amounts in words ---------- */
@@ -277,16 +277,16 @@ export function packText(id, g) {
   const o = FOODS.get(id);
   if (id === 'cesnak') return g > 50 ? `${Math.round(g / 50)} hlavičky` : '1 hlavička';
   if (id === 'vajcia') return `${Math.round(g / o.piece)} ks`;
-  if (o.unit === 'konzerva') { const n = Math.round(g / o.piece); return `${n} ${unitW('konzerva', n)}`; }
   if (o.piece && !o.pack && g / o.piece > 10) return `${weight(g)} (asi ${Math.round(g / o.piece)} ks)`;
-  if (o.pack) { const n = Math.round(g / o.pack); return n === 1 ? weight(o.pack, o.ml) : `${n}× ${weight(o.pack, o.ml)}`; }
+  if (o.pack) { const n = Math.round(g / o.pack), t = weight(o.shop.label, o.ml || o.shop.ml); return n === 1 ? t : `${n}× ${t}`; } // what is printed on the pack, for cans with the liquid
   return amount(id, g);
 }
 
 /* ---------- reading foods from text ---------- */
 export const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const STEMS = [];
-for (const o of FOODS.values()) for (const st of o.stems) STEMS.push({ id: o.id, st });
+const noPct = s => s.replace(/\d+([.,]\d+)?\s*%/g, ' ');
+for (const o of FOODS.values()) for (const st of [...o.stems, norm(noPct(o.shop.name)).replace(/[()]/g, ' ').split(/\s+/).filter(Boolean)]) STEMS.push({ id: o.id, st });
 for (const st of SPICES) STEMS.push({ id: null, st });
 const stemHit = (stem, w) => stem[0] === '=' ? w === stem.slice(1) : w.startsWith(stem);
 const NUMW = { pol: 0.5, polovica: 0.5, polovicu: 0.5, stvrt: 0.25, jeden: 1, jedna: 1, jedno: 1, jednu: 1, dva: 2, dve: 2, tri: 3, styri: 4, pat: 5, sest: 6, sedem: 7, osem: 8, devat: 9, desat: 10 };
@@ -304,7 +304,7 @@ const unitOf = w => { const u = UNITS.find(([re]) => re.test(w)); return u ? u[1
 const FILL = /^(a|aj|este|mam|mame|doma|cerstv\w*|mal\w*|velk\w*|stredn\w*|zrel\w*|varen\w*|nakrajan\w*|najemno|nadrobno|nastruhan\w*|strúhan\w*|struhan\w*|mlet\w*|z|zo|s|so|na|v|vo|asi|cca|trochu|podla|chuti|x|kvalitn\w*|domac\w*|svetl\w*|tmav\w*|cervenej|bielej|hladk\w*|polotucn\w*|plnotucn\w*|mrazen\w*|such\w*|celozrnn\w*)$/;
 
 function tokens(seg) {
-  const words = norm(seg.replace(/[½¼¾⅓⅔]/g, c => ` ${FRAC[c]} `)).replace(/(\d)\s*[–-]\s*(\d)/g, '$1 - $2')
+  const words = norm(noPct(seg).replace(/[½¼¾⅓⅔]/g, c => ` ${FRAC[c]} `)).replace(/(\d)\s*[–-]\s*(\d)/g, '$1 - $2')
     .replace(/(\d)([a-z×])/g, '$1 $2').replace(/[()×*:!?"„“]/g, ' ').split(/\s+/).filter(Boolean);
   const out = [];
   for (let i = 0; i < words.length; i++) {

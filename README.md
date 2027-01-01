@@ -15,11 +15,13 @@ Appka do telefónu pre rodinu: navrhuje celodenný jedálniček pre dvoch dospel
 
 - **Kalórie:** denný cieľ sa ráta z váhy, výšky, veku a pohybu (Mifflin–St Jeor), dieťa má orientačnú potrebu svojho veku. Deň sa delí 25 % raňajky, 10 % desiata, 30 % obed, 10 % olovrant, 25 % večera a množstvá v recepte sa prepočítajú tak, aby každý dostal porciu podľa svojho cieľa.
 - **Plán:** každé jedlo sa varí raz na 2 až 3 dni. Plánovač neopakuje jedlá zhruba mesiac, strieda druhy mäsa a prílohy, dá do týždňa rybu a strukoviny, najviac dvakrát červené mäso, nedáva veľa varenia na jeden deň a prednostne použije to, čo je doma.
+- **Nákup** ukazuje konkrétne výrobky a balenia z Kauflandu Slovensko, značka je len pri tých, ktoré sa podarilo overiť.
 - **Hotovo** odráta suroviny zo zásob, odškrtnutie v nákupe ich do zásob pridá.
 - Recepty sú vlastné, písané pre túto appku, bez tuniaka a rybích konzerv. Ďalšie sa pridávajú cez **Recepty → Pridať vlastný**.
 
 ## Úpravy kódu
 
+- `kaufland.js` čo presne kúpiť v Kauflande: výrobok, značka a balenie ku každej potravine. Keď Kaufland niečo zmení, stačí upraviť riadok tu.
 - `foods.js` potraviny a ich hodnoty na 100 g, `recipes.js` recepty (množstvá na 4 porcie), `plan.js` výpočty a plánovač bez obrazovky, `app.js` obrazovky, `store.js` databáza.
 - Kontrola receptov a výpočtov: `npm test`.
 - Po každej zmene súborov zvýš `VERSION` v [`sw.js`](sw.js) a `BUILD` v [`app.js`](app.js), aby si telefóny stiahli novú verziu.

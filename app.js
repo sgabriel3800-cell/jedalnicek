@@ -4,7 +4,7 @@ import { RECIPES } from './recipes.js';
 import * as P from './plan.js';
 
 // Shown in Nastavenia; keep equal to the number in sw.js VERSION.
-const BUILD = 1;
+const BUILD = 2;
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -92,6 +92,8 @@ const perLine = sc => sc.per.map(p => `${esc(p.name)} ${n10(p.kcal)}`).join(' ·
 const scaleOf = b => P.scale(recBy.get(b.r), b.slot, b.days, people());
 const minutes = r => r.total > r.act ? `${r.act} min práce, spolu ${r.total} min` : `${r.total} min`;
 const foodName = id => { const o = FOODS.get(id), s = S.stock.get(id); return o ? o.name : (s && s.name) || id; };
+// The product to look for in the shop, as HTML.
+const product = id => { const { name, brand } = FOODS.get(id).shop; return esc(name) + (brand ? ` <span class="maker">${esc(brand)}</span>` : ''); };
 const listText = (ids, max = 4) => { const n = ids.map(foodName).map(s => s.replace(/ \(.*/, '')).map((s, i) => i ? s.toLowerCase() : s); return n.length > max + 1 ? `${n.slice(0, max).join(', ')} a ďalšie ${n.length - max}` : n.join(', '); };
 const needSetup = () => `<div class="empty"><b>Najprv doplňte výšku, váhu a vek</b><p>Podľa nich vyrátam, koľko má kto zjesť.</p><a class="lnk" href="#nastavenia">Otvoriť nastavenia</a></div>`;
 const loading = () => '<p class="mute" style="padding:24px 0">Načítavam…</p>';
@@ -215,7 +217,7 @@ function renderRecipe() {
     <table class="port"><thead><tr><th>Porcia na deň</th><th>kcal</th><th>bielk.</th><th>váha</th><th>podiel</th></tr></thead><tbody>${sc.per.map(p => `<tr><th scope="row">${esc(p.name)}</th><td>${n10(p.kcal)}</td><td>${n0(p.p)} g</td><td>asi ${n10(p.g)} g</td><td>${n0(p.share * 100)} %</td></tr>`).join('')}</tbody></table>
     <h3 class="sub">Suroviny</h3>
     <div class="seg" role="radiogroup" aria-label="Množstvo surovín"><input type="radio" name="one" id="one0" ${cur.one ? '' : 'checked'}><label for="one0">Na ${days} ${dni(days)}</label><input type="radio" name="one" id="one1" ${cur.one ? 'checked' : ''}><label for="one1">Na 1 deň</label></div>
-    <ul class="ings">${ing.map(([id, g]) => `<li>${S.stock.size ? OK.replace('<svg', `<svg class="${id === 'voda' || miss.has(id) ? 'no' : ''}"`) : ''}<span class="t">${esc(foodName(id))}</span><span class="v">${P.amount(id, g)}</span></li>`).join('')}</ul>
+    <ul class="ings">${ing.map(([id, g]) => `<li>${S.stock.size ? OK.replace('<svg', `<svg class="${id === 'voda' || miss.has(id) ? 'no' : ''}"`) : ''}<span class="t">${product(id)}</span><span class="v">${P.amount(id, g)}</span></li>`).join('')}</ul>
     ${r.spice ? `<p class="mute" style="padding-top:10px">Na dochutenie: ${esc(r.spice)}</p>` : ''}
     ${S.stock.size ? '<p class="hint" style="padding-top:6px">Fajka znamená, že je toho doma dosť.</p>' : ''}
     ${rice && r.keep === 3 && days > 1 && !cur.one ? `<p class="hint" style="padding-top:6px">Ryžu var každý deň čerstvú, na jeden deň ${P.weight(P.roundG('ryza', rice[1] / days))} suchej.</p>` : ''}
@@ -339,17 +341,18 @@ function renderShop() {
   buyNow = new Map(sh.buy.map(x => [x.id, x.g]));
   const own = [...S.cart].filter(([, x]) => x.name && !x.done).sort((a, b) => (a[1].at || 0) - (b[1].at || 0));
   const done = [...S.cart].filter(([id, x]) => x.name ? x.done : isFood(id) && x.g > 0 && freshCart(x));
-  const row = (act, id, name, v, small, on) => `<li><button class="row ${on ? 'on' : ''}" role="checkbox" aria-checked="${!!on}" data-act="${act}" data-id="${id}"><span class="ck">${OK}</span><span class="t">${esc(name)}${small ? `<small>${esc(small)}</small>` : ''}</span><span class="v">${v}</span></button></li>`;
+  const row = (act, id, name, v, small, on) => `<li><button class="row ${on ? 'on' : ''}" role="checkbox" aria-checked="${!!on}" data-act="${act}" data-id="${id}"><span class="ck">${OK}</span><span class="t">${name}${small ? `<small>${esc(small)}</small>` : ''}</span><span class="v">${v}</span></button></li>`;
   const use = u => u.length > 1 ? `${u[0]} a ešte ${u.length - 1} ${u.length === 2 ? 'jedlo' : u.length < 6 ? 'jedlá' : 'jedál'}` : u[0];
   let h = DEPTS.map(([d, n]) => {
     const l = sh.buy.filter(x => FOODS.get(x.id).dept === d).sort((a, b) => foodName(a.id).localeCompare(foodName(b.id), 'sk'));
-    return l.length ? `<h2 class="sub">${n}</h2><ul class="rows">${l.map(x => row('buy', x.id, foodName(x.id), P.packText(x.id, x.g), use(x.use))).join('')}</ul>` : '';
+    return l.length ? `<h2 class="sub">${n}</h2><ul class="rows">${l.map(x => row('buy', x.id, product(x.id), P.packText(x.id, x.g), use(x.use))).join('')}</ul>` : '';
   }).join('');
-  if (own.length) h += `<h2 class="sub">Ostatné</h2><ul class="rows">${own.map(([id, x]) => row('xbuy', id, x.name, '', '')).join('')}</ul>`;
+  if (sh.buy.length) h += '<p class="hint" style="padding-top:12px">Výrobky a balenia sú z Kauflandu. Kde značka chýba, vezmi ktorúkoľvek.</p>';
+  if (own.length) h += `<h2 class="sub">Ostatné</h2><ul class="rows">${own.map(([id, x]) => row('xbuy', id, esc(x.name), '', '')).join('')}</ul>`;
   if (!sh.buy.length) h = `<div class="empty"><b>${S.plan.some(b => !b.cooked && b.start >= t) ? 'Na tieto jedlá máte všetko doma' : 'Zatiaľ nie je čo nakúpiť'}</b>${S.plan.some(b => !b.cooked && b.start >= t) ? '' : '<p>Nákup sa vytvorí sám z jedálnička.</p><button class="pri" data-act="gen">Navrhnúť jedálniček</button>'}</div>` + h;
   if (sh.assumed.length) h += `<details><summary>Rátam, že toho máte dosť (${sh.assumed.length})</summary><p>${esc(listText(sh.assumed, 99))}</p></details>`;
   if (sh.spice.length) h += `<details><summary>Korenie a dochutenie</summary><p>Skontroluj, či máte: ${esc(sh.spice.join(', '))}.</p></details>`;
-  if (done.length) h += `<h2 class="sub">Kúpené</h2><ul class="rows">${done.map(([id, x]) => row(x.name ? 'xback' : 'back', id, x.name || foodName(id), x.name ? '' : P.packText(id, x.g), '', true)).join('')}</ul><button class="lnk" data-act="sweep">Vyčistiť kúpené</button>`;
+  if (done.length) h += `<h2 class="sub">Kúpené</h2><ul class="rows">${done.map(([id, x]) => row(x.name ? 'xback' : 'back', id, x.name ? esc(x.name) : product(id), x.name ? '' : P.packText(id, x.g), '', true)).join('')}</ul><button class="lnk" data-act="sweep">Vyčistiť kúpené</button>`;
   const open = [...box.querySelectorAll('details')].map(d => d.open && d.querySelector('summary').textContent.slice(0, 6));
   box.innerHTML = h;
   for (const d of box.querySelectorAll('details')) if (open.includes(d.querySelector('summary').textContent.slice(0, 6))) d.open = true;

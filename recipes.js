@@ -472,7 +472,7 @@ r('tvaroh-kakao', 'Kakaový tvarohový krém s banánom', 'D', 'mliecne', 'ovoci
   ['Tvaroh, mlieko, kakao, med a polovicu banánov rozmixuj dohladka.', 'Zvyšný banán nakrájaj navrch.'],
   'V chladničke 2 dni, banán krájaj čerstvý.', 'Vhodné aj bez medu, banán sladí dosť.');
 r('zelenina-dip', 'Zeleninové paličky s jogurtovým dipom', 'D', 'slane', 'pecivo', [10, 10], 3,
-  'mrkva 250, paprika 250, uhorka 300, greckyjogurt 250, chlieb 200, olej 10', 'pažítka, cesnak na chuť, štipka soli',
+  'mrkva 250, paprika 250, uhorka 300, greckyjogurt 250, chlieb 160, olej 10', 'pažítka, cesnak na chuť, štipka soli',
   ['Zeleninu nakrájaj na paličky.', 'Jogurt zmiešaj s olejom a pažítkou.', 'Podávaj s chlebom.'],
   'Zelenina v uzavretej nádobe a dip zvlášť 3 dni v chladničke.', 'Surovú mrkvu dieťaťu nastrúhaj alebo ju uvar domäkka.');
 r('ovsene-kolaciky', 'Ovsené koláčiky z banánu', 'D', 'pecene', 'obilniny', [10, 30], 3,

@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { FOODS } from '../foods.js';
+import { SHOP } from '../kaufland.js';
 import { RECIPES } from '../recipes.js';
 import * as P from '../plan.js';
 
@@ -38,6 +39,16 @@ test('recipes are complete', () => {
 test('no tuna or other canned fish', () => {
   for (const r of RECIPES) assert.ok(!/tuniak|sardin|makrel|ančovi|šprot/i.test(JSON.stringify(r)), r.id);
   assert.ok(![...FOODS.keys()].includes('tuniak'));
+});
+
+test('Kaufland products: known foods, sane packs, understood when typed into Zásoby', () => {
+  for (const [id, { name, brand, pack, label }] of SHOP) {
+    const o = FOODS.get(id); assert.ok(o, id);
+    assert.ok(name && !/,\s|;/.test(name) && pack >= 0 && label >= pack, id);
+    if (o.unit === 'konzerva') assert.equal(o.piece, pack, id);
+    const r = P.parseFoods(`${brand} ${name} 300 g`);
+    assert.deepEqual(r, { foods: [[id, 300]], spices: [], unknown: [] }, name);
+  }
 });
 
 test('targets', () => {
@@ -113,7 +124,11 @@ test('shopping: needs less what is at home, in packs', () => {
   const ids = s.buy.map(x => x.id);
   assert.ok(ids.includes('cervenasosovica') && !ids.includes('ryza') && !ids.includes('olej') && !ids.includes('voda') && !ids.includes('hovadzie'));
   assert.deepEqual(s.assumed, ['olej']);
-  for (const x of s.buy) assert.ok(x.g >= x.need * 0.97, x.id);
+  for (const x of s.buy) assert.ok(x.g >= x.need * 0.9, x.id);
+  const bought = new Map([['ryza', { g: 5000 }], ['olej', { g: null }], ...s.buy.map(x => [x.id, { g: x.g }])]);
+  assert.deepEqual(P.shopping({ batches, recipes: RECIPES, people, from, stock: bought }).buy, [], 'nothing is asked for twice');
+  assert.equal(P.packed('knacke', 264), 250); assert.equal(P.packed('knacke', 290), 500); assert.equal(P.packed('chia', 20), 300);
+  assert.equal(P.packed('vajcia', 605), 1100); assert.equal(P.packed('cesnak', 20), 50);
 });
 
 test('reading foods from text', () => {
@@ -137,5 +152,9 @@ test('amounts in words', () => {
   assert.equal(n(P.amount('vajcia', 330)), '6 ks');
   assert.equal(n(P.amount('cicer', 480)), '2 konzervy (480 g)');
   assert.equal(n(P.packText('mlieko', 2000)), '2× 1 l');
+  assert.equal(n(P.packText('cicer', P.packed('cicer', 300))), '2× 400 g');
+  assert.equal(n(P.packText('kokosmlieko', 400)), '400 ml');
+  assert.equal(n(P.packText('uhorky', P.packed('uhorky', 100))), '670 g');
+  assert.equal(n(P.packText('vajcia', P.packed('vajcia', 330))), '10 ks');
   assert.equal(n(P.amount('cesnak', 25)), '5 strúčikov (25 g)');
 });
