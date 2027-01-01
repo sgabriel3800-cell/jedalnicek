@@ -154,6 +154,39 @@ test('quick dinner stays when the plan is made from the next day', () => {
   }
 });
 
+test('a protein shake: the day still fits, only that person and the meals still to come get smaller', () => {
+  const { set } = gen(), total = (list, d, slots = P.SLOTS) => {
+    const pp = P.withExtras(people, list), sum = [0, 0, 0];
+    for (const { id } of slots) { const b = P.batchAt(set, d, id); P.scale(byId.get(b.r), id, b.days, pp, b.start, P.diffDays(b.start, d)).per.forEach((p, i) => { sum[i] += p.kcal; }); }
+    for (const x of P.extrasOn(list, d)) sum[x.who] += x.kcal;
+    return sum;
+  };
+  const near = (a, b, m) => assert.ok(Math.abs(a - b) <= b * 0.06, `${m}: ${a} ${b}`);
+  for (const from of ['R', 'O', 'L', 'V']) for (const d of days('2027-01-04', 7)) {
+    const x = { who: 1, kcal: 240, p: 32, day: d, from };
+    total([x], d).forEach((k, i) => near(k, people[i].kcal, `${d} ${from} ${people[i].name}`));
+    for (const e of days('2027-01-04', 7)) if (e !== d) assert.equal(P.cutOf([x], 1, 2610, e, 'V'), 0);
+    for (const s of P.SLOTS) { const before = P.SLOTS.findIndex(q => q.id === s.id) < P.SLOTS.findIndex(q => q.id === from); assert.equal(P.cutOf([x], 1, 2610, d, s.id) === 0, before); assert.equal(P.cutOf([x], 0, 2010, d, s.id), 0); }
+  }
+  const all = { who: 0, kcal: 120, p: 23, day: '2027-01-05', from: 'R', first: 'V', daily: true, skip: ['2027-01-07'], to: '2027-01-08' }, sum = d => P.SLOTS.reduce((a, s) => a + P.cutOf([all], 0, 2010, d, s.id), 0);
+  assert.deepEqual(days('2027-01-04', 6).map(d => Math.round(sum(d))), [0, 120, 120, 0, 120, 0]);
+  assert.equal(P.cutOf([all], 0, 2010, '2027-01-05', 'R'), 0); assert.ok(P.cutOf([all], 0, 2010, '2027-01-06', 'R') > 25);
+  // A meal never shrinks below a half, and late in the evening there is nothing left to shrink.
+  assert.equal(P.cutOf([{ who: 0, kcal: 900, day: '2027-01-05', from: 'V' }], 0, 2000, '2027-01-05', 'V'), 250);
+  assert.equal(P.cutOf([{ who: 0, kcal: 900, day: '2027-01-05', from: P.nextSlot(22) }], 0, 2000, '2027-01-05', 'V'), 0);
+  assert.deepEqual([7, 10, 12, 15, 18, 22].map(P.nextSlot), ['R', 'D', 'O', 'L', 'V', '']);
+});
+
+test('a daily protein shake: less is bought, portions of a cooking add up to all of it', () => {
+  const batches = [{ id: 'x', slot: 'O', start: '2027-01-05', days: 3, r: 'bolonske' }].map(b => ({ ...b, r: byId.has(b.r) ? b.r : 'dal' }));
+  const list = [{ who: 1, kcal: 400, p: 60, day: '2027-01-06', from: 'R', daily: true }], pp = P.withExtras(people, list), b = batches[0];
+  const buy = q => P.shopping({ batches, recipes: RECIPES, people: q, stock: new Map(), from: '2027-01-04' }).buy.reduce((a, x) => a + x.need, 0);
+  assert.ok(buy(pp) < buy(people));
+  const d = [0, 1, 2].map(n => P.scale(byId.get(b.r), 'O', 3, pp, b.start, n)), t = d[0].total.kcal;
+  assert.ok(Math.abs(d.flatMap(s => s.per).reduce((a, p) => a + p.kcal, 0) - t) < 1 && Math.abs(d.reduce((a, s) => a + s.one, 0) - 1) < 1e-9);
+  assert.ok(d[0].per[1].kcal - d[1].per[1].kcal > 90 && Math.abs(d[0].per[0].kcal - d[1].per[0].kcal) < 1);
+});
+
 test('inserting a meal makes room', () => {
   const B = (start, days, r) => ({ id: P.batchId(start, 'O'), slot: 'O', start, days, r });
   const all = [B('2027-01-04', 3, 'a'), B('2027-01-07', 3, 'b')];

@@ -4,7 +4,7 @@ import { RECIPES } from './recipes.js';
 import * as P from './plan.js';
 
 // Shown in Nastavenia; keep equal to the number in sw.js VERSION.
-const BUILD = 5;
+const BUILD = 6;
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -22,8 +22,8 @@ const X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L
 const PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 
 /* ---------- data: everything is shared by both phones ---------- */
-const C = { plan: 'jedlo_plan', stock: 'jedlo_zasoby', cart: 'jedlo_kosik', own: 'jedlo_recepty' }, SET = 'jedlo_nastavenia/main';
-const S = { plan: [], stock: new Map(), cart: new Map(), own: [], set: null }, got = {};
+const C = { plan: 'jedlo_plan', stock: 'jedlo_zasoby', cart: 'jedlo_kosik', own: 'jedlo_recepty', extra: 'jedlo_navyse' }, SET = 'jedlo_nastavenia/main';
+const S = { plan: [], stock: new Map(), cart: new Map(), own: [], extra: [], set: null }, got = {};
 let me = null, subs = [], day = today(), last = day, wstart = day, snacks = false;
 let recs = RECIPES, recBy = new Map(RECIPES.map(r => [r.id, r]));
 const SID = new Set(P.SLOTS.map(s => s.id)), DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -35,7 +35,7 @@ const first = () => [
 const isSet = () => !!S.set && Array.isArray(S.set.people) && S.set.people.length === 3 && S.set.people.slice(0, 2).every(P.ready);
 // Settings saved before the question about breastfeeding existed count it until someone answers.
 const saved = () => S.set.people.map(p => p.sex === 'f' && p.milk == null ? { ...p, milk: 400 } : p);
-const people = () => saved().map(p => ({ name: p.name, sex: p.sex, kcal: P.target(p) }));
+const people = () => P.withExtras(saved().map(p => ({ name: p.name, sex: p.sex, kcal: P.target(p) })), S.extra);
 const exclude = () => (S.set && S.set.exclude) || [], banned = () => (S.set && S.set.banned) || [];
 const foodStock = () => S.stock; // other things at home have ids no recipe uses
 
@@ -57,6 +57,7 @@ function startData() {
     S.own = ds.map(d => P.ownRecipe(d.id, d.data()));
     recs = [...S.own, ...RECIPES]; recBy = new Map(recs.map(r => [r.id, r]));
   });
+  col('extra', ds => { S.extra = ds.map(d => ({ ...d.data(), id: d.id })).filter(x => (x.who === 0 || x.who === 1) && DAY.test(x.day) && x.kcal > 0); });
   subs.push(db.doc(SET).onSnapshot(s => {
     S.set = s.exists ? s.data() : null;
     // A missing document may only mean that the phone is offline and has not read it yet.
@@ -91,7 +92,8 @@ function toast(text, btn, fn) {
 }
 const dots = (b, d) => { const k = P.diffDays(b.start, d); return `<span class="dots" aria-hidden="true">${Array.from({ length: b.days }, (_, i) => `<i class="${i <= k ? 'on' : ''}"></i>`).join('')}</span>`; };
 const perLine = sc => sc.per.map(p => `${esc(p.name)} ${n10(p.kcal)}`).join(' · ') + ' kcal';
-const scaleOf = b => P.scale(recBy.get(b.r), b.slot, b.days, people());
+const nth = (b, d) => Math.min(Math.max(P.diffDays(b.start, d), 0), b.days - 1);
+const scaleOf = (b, d = b.start) => P.scale(recBy.get(b.r), b.slot, b.days, people(), b.start, nth(b, d));
 const minutes = r => r.total > r.act ? `${r.act} min práce, spolu ${r.total} min` : `${r.total} min`;
 const keeps = r => r.keep > 1 ? `vydrží ${r.keep} dni` : 'na jedno jedenie';
 const foodName = id => { const o = FOODS.get(id), s = S.stock.get(id); return o ? o.name : (s && s.name) || id; };
@@ -109,13 +111,16 @@ function renderDay() {
   if (!isSet()) { pl.innerHTML = ''; box.innerHTML = got.set ? needSetup() : loading(); return; }
   const pp = people(), meals = P.SLOTS.map(s => ({ s, b: P.batchAt(S.plan, day, s.id) })).filter(x => !x.b || recBy.has(x.b.r));
   const sum = pp.map(() => 0), prot = pp.map(() => 0); let any = false;
-  for (const m of meals) if (m.b) { any = true; m.sc = scaleOf(m.b); m.sc.per.forEach((p, i) => { sum[i] += p.kcal; prot[i] += p.p; }); }
+  for (const m of meals) if (m.b) { any = true; m.sc = scaleOf(m.b, day); m.sc.per.forEach((p, i) => { sum[i] += p.kcal; prot[i] += p.p; }); }
+  const extra = P.extrasOn(S.extra, day), some = any || extra.length > 0;
+  for (const x of extra) { sum[x.who] += x.kcal; prot[x.who] += x.p || 0; }
   const top = Math.max(...pp.map(p => p.kcal));
-  pl.innerHTML = pp.map((p, i) => `<div><div class="plate" style="--w:${Math.round(Math.max(74, 122 * Math.sqrt(p.kcal / top)))}px"><b>${any ? n10(sum[i]) : n10(p.kcal)}</b><small>kcal</small></div>
-    <span>${esc(p.name)}</span><em>${any ? `z ${n10(p.kcal)}, ${n0(prot[i])} g bielkovín`.replace(', ', '<br>') : 'denný cieľ'}</em></div>`).join('');
+  pl.innerHTML = pp.map((p, i) => `<div><div class="plate" style="--w:${Math.round(Math.max(74, 122 * Math.sqrt(p.kcal / top)))}px"><b>${some ? n10(sum[i]) : n10(p.kcal)}</b><small>kcal</small></div>
+    <span>${esc(p.name)}</span><em>${some ? `z ${n10(p.kcal)}, ${n0(prot[i])} g bielkovín`.replace(', ', '<br>') : 'denný cieľ'}</em></div>`).join('');
   if (!got.plan) { box.innerHTML = loading(); return; }
+  const more = `<button class="lnk xplus" data-act="extra">Pridať proteín alebo niečo navyše</button>`, xrows = extra.map(x => extraRow(x, pp)).join('');
   if (!any) {
-    box.innerHTML = `<div class="empty"><b>Na tento deň ešte nie je jedálniček</b><p>Navrhnem raňajky, obed, večeru aj desiaty. Každé jedlo sa varí raz na 2 až 3 dni.</p><button class="pri" data-act="gen">Navrhnúť jedálniček</button>${day === today() ? '<p>Treba len niečo na dnešný večer?</p><button class="sec" data-act="quick">Rýchla večera</button>' : ''}</div>`;
+    box.innerHTML = `<div class="empty"><b>Na tento deň ešte nie je jedálniček</b><p>Navrhnem raňajky, obed, večeru aj desiaty. Každé jedlo sa varí raz na 2 až 3 dni.</p><button class="pri" data-act="gen">Navrhnúť jedálniček</button>${day === today() ? '<p>Treba len niečo na dnešný večer?</p><button class="sec" data-act="quick">Rýchla večera</button>' : ''}</div>${xrows ? `<ul class="meals">${xrows}</ul>` : ''}${more}`;
     return;
   }
   const t = today(), late = day === t ? S.plan.filter(b => !b.cooked && b.start < t && b.start >= P.addDays(t, -5) && recBy.has(b.r)) : [];
@@ -127,9 +132,75 @@ function renderDay() {
       const st = now ? (b.cooked ? `Hotové na ${b.days} ${dni(b.days)}` : `${r.total > 15 ? 'Variť' : 'Pripraviť'} na ${b.days} ${dni(b.days)}`) : `${k + 1}. deň z ${b.days}, stačí ${r.side === 'pecivo' || 'DL'.includes(s.id) ? 'vybrať z chladničky' : 'zohriať'}`;
       return `<li class="meal"><button class="mopen" data-act="open" data-id="${b.id}"><span class="mslot">${s.name}</span><b>${esc(r.name)}</b><span class="mst ${now && !b.cooked ? 'now' : ''}">${dots(b, day)}${st}</span><span class="mk">${perLine(sc)}</span></button>
         ${now && day <= t ? `<button class="cook ${b.cooked ? 'on' : ''}" data-act="cook" data-id="${b.id}" aria-pressed="${!!b.cooked}">${b.cooked ? OK + 'Hotovo' : 'Hotovo'}</button>` : ''}</li>`;
-    }).join('')}</ul>` +
+    }).join('')}${xrows}</ul>${more}` +
     (eve ? `<div class="note"><p><b>Dnes večer priprav raňajky na zajtra:</b> ${esc(recBy.get(eve.r).name)}</p><button class="lnk" data-act="open" data-id="${eve.id}">Otvoriť recept</button></div>` : '');
 }
+
+/* ---------- on top of the plan: a protein shake and the like ---------- */
+const EXTRAS = [['Proteín s vodou', 120, 23], ['Proteín s mliekom', 240, 32], ['Proteínová tyčinka', 200, 20]];
+const SMALLER = [['R', 'Celý deň rovnomerne'], ['D', 'Od desiaty'], ['O', 'Od obeda'], ['L', 'Od olovrantu'], ['V', 'Len z večere'], ['', 'Porcie nezmenšovať']];
+const lessText = (x, pp, list = S.extra) => P.SLOTS.map(s => [s.name.toLowerCase(), P.cutOf(list, x.who, pp[x.who].kcal, day, s.id)]).filter(c => c[1] >= 5);
+function extraRow(x, pp) {
+  const c = lessText(x, pp);
+  return `<li class="meal"><button class="mopen" data-act="extra" data-id="${x.id}"><span class="mslot">Navyše${x.daily ? ', každý deň' : ''}</span><b>${esc(x.name)}</b><span class="mk">${esc(pp[x.who].name)} ${n0(x.kcal)} kcal${x.p ? `, ${n0(x.p)} g bielkovín` : ''}</span><span class="mk">${c.length ? `O to menšie porcie: ${c.map(k => k[0]).join(', ')}` : 'Porcie sa nezmenšili'}</span></button></li>`;
+}
+let ex = null; // the one being edited, or {}
+const mine = { get: () => { try { return localStorage.getItem('jedlo_kto') === '1' ? 1 : 0; } catch { return 0; } }, set: v => { try { localStorage.setItem('jedlo_kto', v); } catch { /* private mode */ } } };
+const firstSmaller = () => day === today() ? P.nextSlot(new Date().getHours()) : day < today() ? '' : 'R';
+function openExtra(x) {
+  if (!isSet()) { location.hash = '#nastavenia'; return; }
+  ex = x || {}; const pp = people(), who = x ? x.who : mine.get(), kind = x ? EXTRAS.findIndex(e => e[0] === x.name) : 0;
+  $('#ewho').innerHTML = pp.slice(0, 2).map((p, i) => `<input type="radio" name="ew" id="ew${i}" value="${i}" ${i === who ? 'checked' : ''}><label for="ew${i}">${esc(p.name)}</label>`).join('');
+  $('#ekind').innerHTML = [...EXTRAS.map(e => e[0]), 'Iné'].map((t, i) => `<input type="radio" name="ek" id="ek${i}" value="${i}" ${i === (kind < 0 ? EXTRAS.length : kind) ? 'checked' : ''}><label for="ek${i}">${t}</label>`).join('');
+  $('#efrom').innerHTML = SMALLER.map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
+  $('#en').value = x ? x.name : ''; $(x && x.daily ? '#ed1' : '#ed0').checked = true;
+  $('#ed0').nextElementSibling.textContent = day === today() ? 'Len dnes' : 'Len tento deň';
+  if (x) { $('#ekcal').value = x.kcal; $('#eprot').value = x.p || ''; } else fillExtra();
+  $('#efrom').value = x ? x.from : firstSmaller();
+  $('#edel').hidden = !x; $('#eskip').hidden = !(x && x.daily); $('#edel').textContent = x && x.daily ? 'Od tohto dňa už nie' : 'Odstrániť';
+  noteExtra(); $('#edlg').showModal();
+}
+// The values used last time for the same thing, so the label has to be read only once.
+function fillExtra() {
+  const e = EXTRAS[+$('input[name=ek]:checked').value], old = e && S.extra.filter(x => x.name === e[0]).sort((a, b) => (b.at || 0) - (a.at || 0))[0];
+  $('#ekcal').value = !e ? '' : old ? old.kcal : e[1]; $('#eprot').value = !e ? '' : old ? old.p || '' : e[2];
+}
+function readExtra() {
+  const k = +$('input[name=ek]:checked').value, daily = $('#ed1').checked, from = $('#efrom').value, { first, ...old } = ex;
+  const x = { ...old, who: +$('input[name=ew]:checked').value, name: EXTRAS[k] ? EXTRAS[k][0] : $('#en').value.trim() || 'Niečo navyše', kcal: Math.round(+$('#ekcal').value), p: Math.round(+$('#eprot').value || 0), day: ex.day || day, daily, from };
+  if (!daily) { delete x.to; delete x.skip; x.day = day; }
+  // What was eaten before it was added today cannot get smaller any more.
+  else if (ex.daily) { if (first !== undefined) x.first = first; }
+  else if (day === today() && from && P.SLOTS.findIndex(s => s.id === from) < P.SLOTS.findIndex(s => s.id === firstSmaller())) x.first = firstSmaller();
+  else if (day === today() && from && !firstSmaller()) x.first = '';
+  return x;
+}
+function noteExtra() {
+  $('#enl').hidden = !!EXTRAS[+$('input[name=ek]:checked').value];
+  const x = readExtra(), pp = people(), n = $('#enote'); if (!(x.kcal > 0)) { n.textContent = ''; return; }
+  const list = [...S.extra.filter(y => y.id !== ex.id), x], c = lessText(x, pp, list);
+  const over = P.extrasOn(list, day).filter(y => y.who === x.who).reduce((a, y) => a + y.kcal, 0) - c.reduce((a, k) => a + k[1], 0);
+  n.textContent = `${pp[x.who].name}${day === today() ? ' dnes' : ''}: ${c.length ? c.map(([t, k]) => `${t} o ${n0(k)} kcal menej`).join(', ') + '.' : 'porcie ostávajú rovnaké.'}${over > 20 ? ` Deň vyjde asi o ${n10(over)} kcal nad cieľ.` : ''}`;
+}
+$('#eform').addEventListener('input', noteExtra);
+$('#eform').addEventListener('change', e => {
+  if (e.target.name === 'ek') { fillExtra(); if (!EXTRAS[+e.target.value]) $('#en').value = ''; }
+  if (e.target.name === 'ed') $('#efrom').value = e.target.id === 'ed1' ? 'R' : firstSmaller();
+  noteExtra();
+});
+function saveExtra(x, text) { // x without `gone` is written, with it deleted
+  const old = S.extra.find(y => y.id === x.id), go = y => {
+    const { id, gone, ...d } = y; S.extra = [...S.extra.filter(z => z.id !== id), ...(gone ? [] : [{ id, ...d }])];
+    if (gone) drop(`${C.extra}/${id}`); else put(`${C.extra}/${id}`, d); render();
+  };
+  go(x); $('#edlg').close(); toast(text, 'Vrátiť', () => go(old || { id: x.id, gone: true }));
+}
+$('#eform').addEventListener('submit', e => {
+  e.preventDefault(); const x = readExtra(); if (!(x.kcal > 0)) { $('#ekcal').focus(); return; }
+  mine.set(x.who); saveExtra({ ...x, id: ex.id || 'n_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: Date.now() }, 'Zapísané, porcie sú prepočítané');
+});
+$('#edel').onclick = () => { const to = P.addDays(day, -1); saveExtra(ex.daily && to >= ex.day ? { ...ex, to } : { ...ex, gone: true }, 'Odstránené, porcie sú prepočítané'); };
+$('#eskip').onclick = () => saveExtra({ ...ex, skip: [...(ex.skip || []), day] }, 'V tento deň vynechané');
 
 // Cooked: what was used disappears from the food at home; taking it back returns it.
 function cook(b, on) {
@@ -193,13 +264,14 @@ $('#gform').addEventListener('submit', e => {
   if (!res.set.length) { toast('V týchto dňoch už je všetko naplánované alebo uvarené'); return; }
   const old = P.addDays(today(), -60);
   const undo = writePlan({ set: res.set, del: [...res.del, ...S.plan.filter(b => b.start < old).map(b => b.id)] });
+  for (const x of S.extra) if ((x.daily ? x.to || today() : x.day) < old) drop(`${C.extra}/${x.id}`);
   wstart = from === P.addDays(today(), 1) && P.SLOTS.some(s => P.batchAt(S.plan, today(), s.id)) ? today() : from;
   location.hash = '#plan'; render(); scrollTo(0, 0);
   toast('Jedálniček je pripravený', 'Vrátiť', undo);
 });
 
 /* ---------- recipe ---------- */
-let cur = null, lock = null; // cur: { rid, bid, slot, days, one }
+let cur = null, lock = null; // cur: { rid, bid, slot, days, one, day: whose portions to show }
 function openRecipe(x) {
   if (!isSet()) { location.hash = '#nastavenia'; return; }
   cur = { one: false, ...x }; renderRecipe();
@@ -212,18 +284,19 @@ function renderRecipe() {
   if (!cur) return;
   const b = cur.bid && S.plan.find(x => x.id === cur.bid), r = recBy.get(b ? b.r : cur.rid);
   if (!r || (cur.bid && !b)) { if ($('#rdlg').open) $('#rdlg').close(); return; }
-  const slot = b ? b.slot : cur.slot || r.slots[0], days = b ? b.days : cur.days || Math.min(2, r.keep), sc = P.scale(r, slot, days, people());
-  const ing = cur.one ? sc.ing.map(([id, g]) => [id, P.roundG(id, g / days)]) : sc.ing, cv = P.cover(ing, foodStock()), miss = new Set(cv.missing.map(x => x[0]));
+  const slot = b ? b.slot : cur.slot || r.slots[0], days = b ? b.days : cur.days || Math.min(2, r.keep), at = b && P.addDays(b.start, nth(b, cur.day || b.start)), sc = b ? scaleOf(b, at) : P.scale(r, slot, days, people());
+  const uneven = b && Array.from({ length: days }, (_, i) => P.addDays(b.start, i)).some(d => people().some(p => p.cut && p.cut(d, slot) > 0));
+  const ing = cur.one ? sc.ing.map(([id, g]) => [id, P.roundG(id, g * sc.one)]) : sc.ing, cv = P.cover(ing, foodStock()), miss = new Set(cv.missing.map(x => x[0]));
   const rice = sc.ing.find(([id]) => id === 'ryza');
   $('#rbody').innerHTML = `<div class="shead"><h2 id="rname">${esc(r.name)}</h2><button class="x" data-act="close" aria-label="Zavrieť">${X}</button></div>
     <p class="meta">${minutes(r)}, ${keeps(r)}${b ? `<br>${P.slotOf(slot).name}, ${dayText(b.start)}${b.days > 1 ? ` a ešte ${b.days - 1} ${dni(b.days - 1)}` : ''}` : ''}</p>
-    <table class="port"><thead><tr><th>Porcia na deň</th><th>kcal</th><th>bielk.</th><th>váha</th><th>podiel</th></tr></thead><tbody>${sc.per.map(p => `<tr><th scope="row">${esc(p.name)}</th><td>${n10(p.kcal)}</td><td>${n0(p.p)} g</td><td>asi ${n10(p.g)} g</td><td>${n0(p.share * 100)} %</td></tr>`).join('')}</tbody></table>
+    <table class="port"><thead><tr><th>${!uneven ? 'Porcia na deň' : at === today() ? 'Porcia dnes' : `Porcia ${WS[P.toDate(at).getDay()]} ${P.toDate(at).getDate()}.`}</th><th>kcal</th><th>bielk.</th><th>váha</th><th>podiel</th></tr></thead><tbody>${sc.per.map(p => `<tr><th scope="row">${esc(p.name)}</th><td>${n10(p.kcal)}</td><td>${n0(p.p)} g</td><td>asi ${n10(p.g)} g</td><td>${n0(p.share * 100)} %</td></tr>`).join('')}</tbody></table>
     <h3 class="sub">Suroviny${days > 1 ? '' : ' na 1 deň'}</h3>
     ${days > 1 ? `<div class="seg" role="radiogroup" aria-label="Množstvo surovín"><input type="radio" name="one" id="one0" ${cur.one ? '' : 'checked'}><label for="one0">Na ${days} ${dni(days)}</label><input type="radio" name="one" id="one1" ${cur.one ? 'checked' : ''}><label for="one1">Na 1 deň</label></div>` : ''}
     <ul class="ings">${ing.map(([id, g]) => `<li>${S.stock.size ? OK.replace('<svg', `<svg class="${id === 'voda' || miss.has(id) ? 'no' : ''}"`) : ''}<span class="t">${product(id)}</span><span class="v">${P.amount(id, g)}</span></li>`).join('')}</ul>
     ${r.spice ? `<p class="mute" style="padding-top:10px">Na dochutenie: ${esc(r.spice)}</p>` : ''}
     ${S.stock.size ? '<p class="hint" style="padding-top:6px">Fajka znamená, že je toho doma dosť.</p>' : ''}
-    ${rice && r.keep === 3 && days > 1 && !cur.one ? `<p class="hint" style="padding-top:6px">Ryžu var každý deň čerstvú, na jeden deň ${P.weight(P.roundG('ryza', rice[1] / days))} suchej.</p>` : ''}
+    ${rice && r.keep === 3 && days > 1 && !cur.one ? `<p class="hint" style="padding-top:6px">Ryžu var každý deň čerstvú, na jeden deň ${P.weight(P.roundG('ryza', rice[1] * sc.one))} suchej.</p>` : ''}
     ${r.steps.length ? `<h3 class="sub">Postup</h3><ol class="stepl">${r.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : ''}
     <div class="kid"><b>Pre dieťa</b>${esc(r.kid || 'Porciu odober pred solením a nakrájaj nadrobno. Celé orechy a iné tvrdé alebo okrúhle kúsky vynechaj.')}</div>
     <h3 class="sub">Uskladnenie</h3><p>${esc(r.store || `V uzavretej nádobe v chladničke ${r.keep} dni.`)}</p>
@@ -481,7 +554,7 @@ const batchBy = id => S.plan.find(b => b.id === id);
 const ACTS = {
   close: el => el.closest('dialog').close(),
   gen: askPlan,
-  open: el => { const b = batchBy(el.dataset.id); if (b) openRecipe({ bid: b.id }); },
+  open: el => { const b = batchBy(el.dataset.id); if (b) openRecipe({ bid: b.id, day: view() === 'dnes' ? day : b.start }); },
   rec: el => openRecipe({ rid: el.dataset.r }),
   cook: el => { const b = batchBy(el.dataset.id); if (!b) return; const on = !b.cooked; cook(b, on); if ($('#rdlg').open) $('#rdlg').close(); toast(on ? 'Hotovo, suroviny sú odrátané' : 'Vrátené, suroviny sú späť v zásobách'); },
   lateyes: () => { const t = today(); for (const b of S.plan.filter(x => !x.cooked && x.start < t && x.start >= P.addDays(t, -5))) cook(b, true); },
@@ -495,6 +568,7 @@ const ACTS = {
   },
   fill: el => fillSlot(el.dataset.slot, el.dataset.day),
   quick: quickDinner,
+  extra: el => openExtra(S.extra.find(x => x.id === el.dataset.id)),
   unplan: el => { $('#rdlg').close(); toast('Vynechané z plánu', 'Vrátiť', writePlan({ del: [el.dataset.id] })); },
   place: el => openPlace(recBy.get(el.dataset.r)),
   ban: el => { const id = el.dataset.r, on = banned().includes(id); saveSet({ banned: on ? banned().filter(x => x !== id) : [...banned(), id] }); toast(on ? 'Recept sa bude znova navrhovať' : 'Recept sa už nebude navrhovať'); },

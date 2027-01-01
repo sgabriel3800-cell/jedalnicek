@@ -1,5 +1,5 @@
 // Keeps Jedálniček working offline. Bump VERSION (and BUILD in app.js) whenever any file below changes.
-const VERSION = 'jedalnicek-v5';
+const VERSION = 'jedalnicek-v6';
 const FILES = [
   './', './index.html', './style.css', './app.js', './plan.js', './foods.js', './kaufland.js', './recipes.js', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',

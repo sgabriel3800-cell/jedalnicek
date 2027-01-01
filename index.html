@@ -109,6 +109,7 @@
         <p>Deň sa delí na raňajky 25 %, desiatu 10 %, obed 30 %, olovrant 10 % a večeru 25 %. Kalórie receptov sú vyrátané zo surovín podľa priemerných hodnôt, počítaj s odchýlkou okolo 10 %.</p>
         <p>Dieťa má orientačnú dennú potrebu svojho veku vrátane mlieka. Malé dieťa si množstvo určuje samo, nechaj ho jesť podľa chuti.</p>
         <p>Pri dojčení sa k cieľu pripočíta 200 až 500 kcal podľa toho, ako často dojčíš, a cieľ neklesne pod 1 800 kcal ani pri chudnutí. Porcie dieťaťa sa nemenia, aj keď časť energie má z mlieka.</p>
+        <p>Keď si dospelý dá proteín alebo niečo navyše, zapíše sa to na obrazovke Dnes a o rovnaké kalórie dostane menšie porcie. Jedno jedlo sa zmenší najviac o polovicu. Čo sa už nedá ubrať, vyjde ako príjem nad cieľ.</p>
         <p>V tehotenstve alebo pri chorobe si daj poradiť lekárom a zadaj vlastný denný cieľ.</p>
       </details>
       <h2>Účet</h2>
@@ -143,6 +144,24 @@
   <div class="field"><span id="gnl">Na koľko dní</span><div class="seg" role="radiogroup" aria-labelledby="gnl"><input type="radio" name="gn" id="gn7" value="7" checked><label for="gn7">7 dní</label><input type="radio" name="gn" id="gn14" value="14"><label for="gn14">14 dní</label></div></div>
   <p class="mute" id="gnote"></p>
   <div class="drow"><button type="button" class="sec" data-act="close">Zrušiť</button><button class="pri">Navrhnúť</button></div>
+</form></dialog>
+
+<dialog id="edlg" aria-labelledby="ename"><form id="eform" class="dform" autocomplete="off">
+  <h2 id="ename">Niečo navyše</h2>
+  <div class="seg" id="ewho" role="radiogroup" aria-label="Kto"></div>
+  <div class="chips" id="ekind" role="radiogroup" aria-label="Čo"></div>
+  <label class="field" id="enl">Čo to je<input class="in" id="en" maxlength="40" placeholder="napr. koláč"></label>
+  <div class="half">
+    <label class="field">Kalórie (kcal)<input class="in" id="ekcal" type="number" inputmode="numeric" min="1" max="1500" required></label>
+    <label class="field">Bielkoviny (g)<input class="in" id="eprot" type="number" inputmode="numeric" min="0" max="150"></label>
+  </div>
+  <p class="hint">Presné čísla na jednu dávku sú na obale. Nabudúce sa vyplnia samé.</p>
+  <div class="seg" role="radiogroup" aria-label="Kedy"><input type="radio" name="ed" id="ed0" checked><label for="ed0">Len dnes</label><input type="radio" name="ed" id="ed1"><label for="ed1">Každý deň</label></div>
+  <label class="field">O to menšie porcie<select class="in" id="efrom"></select></label>
+  <p class="mute small" id="enote" role="status"></p>
+  <div class="drow"><button type="button" class="sec" data-act="close">Zrušiť</button><button class="pri">Uložiť</button></div>
+  <button type="button" class="lnk" id="eskip">V tento deň vynechať</button>
+  <button type="button" class="danger" id="edel">Odstrániť</button>
 </form></dialog>
 
 <dialog id="zdlg" aria-labelledby="zname"><form id="zform" class="dform" autocomplete="off">

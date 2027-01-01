@@ -55,20 +55,41 @@ export function roundG(id, g) {
   const step = g < 20 ? 1 : g < 100 ? 5 : g < 1000 ? 10 : 50;
   return Math.max(1, Math.round(g / step) * step);
 }
-// How much of a recipe to cook so that everyone gets the calories of that meal: on each of the days the same portion.
-export function scale(rec, slot, days, people) {
-  const base = nutr(rec.ing).kcal || 1, share = slotOf(slot).share;
-  const want = people.map(p => p.kcal * share), sum = want.reduce((a, b) => a + b, 0) || 1;
-  const ing = rec.ing.map(([id, g]) => [id, roundG(id, g * sum * days / base)]);
+// How much of a recipe to cook so that everyone gets the calories of that meal. With the first day known, whoever had
+// something on top of the plan gets less on that day. per: portions on the n-th day, one: that day's part of the whole.
+export function scale(rec, slot, days, people, start = '', n = 0) {
+  const base = nutr(rec.ing).kcal || 1, share = slotOf(slot).share, add = l => l.reduce((a, b) => a + b, 0);
+  const want = Array.from({ length: days }, (_, d) => people.map(p => p.kcal * share - (start && p.cut ? p.cut(addDays(start, d), slot) : 0)));
+  const all = add(want.map(add)) || 1, mine = want[n], sum = add(mine) || 1;
+  const ing = rec.ing.map(([id, g]) => [id, roundG(id, g * all / base)]);
   const t = nutr(ing);
   return {
-    ing, total: t,
+    ing, total: t, one: sum / all,
     per: people.map((p, i) => {
-      const s = want[i] / sum, k = s / days;
-      return { ...p, share: s, kcal: t.kcal * k, p: t.p * k, c: t.c * k, f: t.f * k, g: t.g * k };
+      const k = mine[i] / all;
+      return { ...p, share: mine[i] / sum, kcal: t.kcal * k, p: t.p * k, c: t.c * k, f: t.f * k, g: t.g * k };
     }),
   };
 }
+
+/* ---------- on top of the plan ---------- */
+// For example a protein shake: { who: index of the person, name, kcal, p, day, from: the first meal made smaller ('' = none),
+// daily: every day since `day` up to `to` without the days in `skip`, first: `from` for the first of them }.
+export const extrasOn = (list, day) => list.filter(x => x.daily ? x.day <= day && !(x.to && day > x.to) && !(x.skip || []).includes(day) : x.day === day);
+const MOST = 0.5; // no meal gets smaller than a half
+// How many kcal less a person gets at this meal.
+export function cutOf(list, who, kcal, day, slot) {
+  let c = 0; const at = SLOTS.findIndex(s => s.id === slot);
+  for (const x of extrasOn(list, day)) {
+    if (x.who !== who) continue;
+    const i = SLOTS.findIndex(s => s.id === (x.daily && x.day === day && x.first !== undefined ? x.first : x.from));
+    if (i >= 0 && i <= at) c += x.kcal * SLOTS[at].share / SLOTS.slice(i).reduce((a, s) => a + s.share, 0);
+  }
+  return Math.min(c, kcal * SLOTS[at].share * MOST);
+}
+export const withExtras = (people, list) => people.map((p, i) => list.some(x => x.who === i) ? { ...p, cut: (day, slot) => cutOf(list, i, p.kcal, day, slot) } : p);
+// The first meal still to be eaten at this hour.
+export const nextSlot = h => h < 9 ? 'R' : h < 11 ? 'D' : h < 14 ? 'O' : h < 17 ? 'L' : h < 21 ? 'V' : '';
 
 /* ---------- plan ---------- */
 // A batch is one cooking that lasts several days: { id, slot, start: 'YYYY-MM-DD', days, r: recipe id, cooked }.
@@ -214,7 +235,7 @@ export function plan({ from, to, batches, recipes, people, stock = new Map(), ex
 export function others(b, { batches, recipes, people, stock = new Map(), exclude = [], banned = [] }) {
   const byId = new Map(recipes.map(r => [r.id, r])), placed = batches.filter(x => x.id !== b.id).map(x => ({ b: x, rec: byId.get(x.r) }));
   const soon = new Set([...stock].filter(([, s]) => s.soon).map(([id]) => id));
-  const ctx = { soon, cover: (rec, slot, days) => cover(scale(rec, slot, days, people).ing, stock) };
+  const ctx = { soon, cover: (rec, slot, days) => cover(scale(rec, slot, days, people, b.start).ing, stock) };
   return recipes.filter(r => r.id !== b.r && fits(r, b.slot) && r.keep >= b.days && allowed(r, exclude, banned))
     .map(rec => ({ rec, c: cost(rec, b.slot, b.start, b.days, placed, ctx), cover: ctx.cover(rec, b.slot, b.days) }))
     .sort((x, y) => x.c - y.c)
@@ -246,7 +267,7 @@ export function shopping({ batches, recipes, people, stock, from, to }) {
   for (const b of batches) {
     const rec = byId.get(b.r);
     if (!rec || b.cooked || b.start < from || (to && b.start > to)) continue;
-    for (const [id, g] of scale(rec, b.slot, b.days, people).ing) {
+    for (const [id, g] of scale(rec, b.slot, b.days, people, b.start).ing) {
       if (id === 'voda') continue;
       need.set(id, (need.get(id) || 0) + g);
       if (!use.has(id)) use.set(id, []); if (!use.get(id).includes(rec.name)) use.get(id).push(rec.name);
