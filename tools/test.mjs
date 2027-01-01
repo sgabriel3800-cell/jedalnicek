@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { FOODS } from '../foods.js';
 import { SHOP } from '../kaufland.js';
 import { RECIPES } from '../recipes.js';
+import { detail, detailIds, WORDS } from '../details.js';
 import { SIZES, fit, hasLayout, layoutOf, readSizes } from '../boxes.js';
 import { PRICES, cost, readEuro, total } from '../prices.js';
 import * as P from '../plan.js';
@@ -292,6 +293,24 @@ test('soups: cooked twice a week, never two at once', () => {
   // Soups that are already cooked count; without any soup allowed the plan is still full.
   const old = [{ id: P.batchId(from, 'O'), slot: 'O', start: from, days: 3, r: 'gulasova', cooked: true }], more = gen({ batches: old, tries: 20 }).set; assert.equal(more.filter(isSoup).length, 1); assert.ok(apart([...old, ...more.filter(isSoup)]));
   const none = gen({ banned: soups.map(r => r.id), tries: 5 }).set; assert.ok(!none.some(isSoup)); assert.ok(none.filter(b => 'OV'.includes(b.slot)).length >= 5);
+});
+
+test('detailed steps: every recipe has them and they agree with the short ones', () => {
+  assert.deepEqual(detailIds().sort(), RECIPES.map(r => r.id).sort());
+  const nums = (s, re) => new Set([...s.matchAll(re)].flatMap(m => [m[1], m[2]]).filter(Boolean).map(Number)), words = new Set();
+  for (const rec of RECIPES) {
+    const share = new Map(), d = detail(rec, { text: (id, n) => { share.set(id, (share.get(id) || 0) + n); return 'X'; }, water: () => 'V' });
+    for (const [id] of rec.ing) assert.ok(share.has(id), `${rec.id}: ${id} is not in the steps`);
+    for (const [id, n] of share) assert.ok(n > 0.45 && n < 1.01, `${rec.id}: ${id} ${n}`);
+    assert.ok(d.tools && d.wrong && d.steps.length >= 2, rec.id);
+    const long = d.steps.map(([t, x]) => { assert.ok(t && x && !/[{}]|undefined/.test(t + x), `${rec.id}: ${t}`); return x; }).join(' '), short = rec.steps.join(' ');
+    for (const t of nums(short, /(\d+) °C/g)) assert.ok(nums(long, /(\d+) °C/g).has(t), `${rec.id}: ${t} °C`);
+    for (const t of nums(short, /(\d+)(?: až (\d+))? min/g)) if (t >= 8) assert.ok(nums(long, /(\d+)(?: až (\d+))? min/g).has(t), `${rec.id}: ${t} min`);
+    if (rec.ing.some(([id]) => id === 'kurprsia' || id === 'kurstehna')) assert.ok(d.words.some(([t]) => t.startsWith('Je kura')), rec.id);
+    d.words.forEach(([t]) => words.add(t));
+  }
+  assert.equal(words.size, WORDS.length, 'every explanation is used somewhere');
+  assert.equal(detail({ id: 'moj-recept', ing: [] }, {}), null);
 });
 
 test('whole pieces: no half peppers or potatoes, and the calories still fit', () => {

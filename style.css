@@ -245,6 +245,15 @@ dialog::backdrop{background:rgb(0 0 0/.5)}
 .good{display:flex;align-items:center;gap:8px;font-weight:700}
 .good svg{width:20px;height:20px;stroke-width:3;color:var(--ok)}
 #pbox>*+*{margin-top:12px}
+.need b,.tip b{display:block}
+.need{padding-top:10px}
+.stepl.long b:not(.st){white-space:nowrap}
+.stepl .st{display:block}
+.tip{margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--soft)}
+h4.sub{font-size:17px;margin-top:24px}
+.words{margin:0}
+.words dt{font-weight:800;margin-top:10px}
+.words dd{margin:2px 0 0}
 #pbox .stepl a{font-weight:700;color:var(--beett)}
 .btns{display:flex;flex-wrap:wrap;gap:10px}
 .filebtn{display:inline-flex;align-items:center;position:relative;overflow:hidden}
