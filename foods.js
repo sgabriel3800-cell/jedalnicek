@@ -44,7 +44,7 @@ morka|Morčacie prsia|mas|112 24 0 1.5|.75||morc, morcac prs, moriak
 hovadzie|Hovädzie na dusenie|mas|165 21 0 9|.65||hovadz, hovadz mas
 mlete|Mleté hovädzie|mas|215 19 0 15.5|.75||mlet, mlet mas, mlet hovadz, mlet hovadz mas
 bravcove|Bravčové karé|mas|160 21 0 8|.7||bravc, bravc mas, kare, panenk
-sunka|Šunka (aspoň 90 % mäsa)|mas|97 20 1.6 1.2|1||sunk
+sunka|Šunka (aspoň 90 % mäsa)|mas|104 20 1 2|1||sunk
 losos|Losos|mas|200 20 0 13|.8|ks 150|losos
 treska|Filé z bielej ryby|mas|75 17 0 0.8|.8||tresk, biel ryb, ryb file, =file, =ryba, =ryby, =rybu
 vajcia|Vajcia|mli|143 12.6 0.7 9.5|.95|ks 55|vajc, vajec, vajic

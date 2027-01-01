@@ -17,7 +17,7 @@ morka|Morčacie prsia bez kosti a kože||
 hovadzie|Hovädzie mäso na guláš|K-Purland|
 mlete|Mleté hovädzie mäso|K-Purland|500
 bravcove|Bravčové karé bez kosti|K-Purland|
-sunka|Morčacia prsná šunka|K-Classic|200
+sunka|Dusená šunka|K-Classic|200
 losos|Losos atlantický|K-Blue Bay|
 treska|Mrazená aljašská treska|K-Classic|400
 vajcia|Podstielkové vajcia M|K-Classic|550
@@ -25,7 +25,7 @@ mlieko|Trvanlivé polotučné mlieko 1,5 %|K-Classic|1000
 smotana|Smotana na varenie 12 %|K-Classic|200
 kyslasmotana|Kyslá smotana|K-Classic|200
 jogurt|Biely jogurt|K-Classic|500
-greckyjogurt|Grécky jogurt|K-Classic|1000
+greckyjogurt|Grécky jogurt|K-Classic|500
 kefir|Kefírové mlieko|K-Classic|950
 tvaroh|Polotučný tvaroh|K-Classic|250
 cottage|Cottage Cheese|K-Classic|200
@@ -71,7 +71,7 @@ semienka|Lúpané slnečnicové semienka|K-Classic|400
 chia|Chia semienka|K-Bio Organic|300
 hrozienka|Hrozienka|K-Classic|250
 med|Kvetový med|K-Classic|250
-kakao|Kakao||100
+kakao|Kakao|K-Classic|250
 dzem|Džem|K-Classic|450
 cukor|Kryštálový cukor||1000
 olej|Slnečnicový olej|K-Classic|1000
