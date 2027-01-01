@@ -69,10 +69,14 @@ export function dayValues(scs, extra, n) {
     return t;
   });
 }
+// Amounts that make sense in a kitchen: what comes in pieces is used whole, nobody wants half a pepper left. Only a can may be halved, when a whole one
+// would change the meal too much; the plan then finds another meal for the rest. A pinch of something (under 30 % of a piece) stays in grams.
 export function roundG(id, g) {
-  const o = FOODS.get(id);
-  if (id === 'vajcia') return Math.max(1, Math.round(g / o.piece)) * o.piece;
-  if (o && o.unit && g >= o.piece * 0.75) { const half = o.piece > 60 ? 2 : 1; return Math.round(g / o.piece * half) / half * o.piece; }
+  const o = FOODS.get(id), n = o && o.unit ? g / o.piece : 0;
+  if (id === 'vajcia' || n >= 0.3) {
+    const whole = Math.max(1, Math.round(n));
+    return (o.unit === 'konzerva' && Math.abs(whole - n) > n / 3 + 0.001 ? 0.5 : whole) * o.piece;
+  }
   const step = g < 20 ? 1 : g < 100 ? 5 : g < 1000 ? 10 : 50;
   return Math.max(1, Math.round(g / step) * step);
 }
@@ -82,7 +86,10 @@ export function scale(rec, slot, days, people, start = '', n = 0) {
   const base = nutr(rec.ing).kcal || 1, share = slotOf(slot).share, add = l => l.reduce((a, b) => a + b, 0);
   const want = Array.from({ length: days }, (_, d) => people.map(p => p.kcal * share - (start && p.cut ? p.cut(addDays(start, d), slot) : 0)));
   const all = add(want.map(add)) || 1, mine = want[n], sum = add(mine) || 1;
-  const ing = rec.ing.map(([id, g]) => [id, roundG(id, g * all / base)]);
+  // Whole pieces first, the rest then makes up for what was rounded, by a few per cent at most.
+  const k0 = all / base, inPieces = ([id, g]) => !!FOODS.get(id).unit, whole = rec.ing.filter(inPieces).map(([id, g]) => [id, roundG(id, g * k0)]), loose = nutr(rec.ing.filter(x => !inPieces(x))).kcal;
+  const k = loose ? Math.min(1.15, Math.max(0.85, (all - nutr(whole).kcal) / (loose * k0))) * k0 : k0;
+  const ing = rec.ing.map(x => [x[0], roundG(x[0], x[1] * (inPieces(x) ? k0 : k))]);
   const t = nutr(ing); t.g = add(ing.map(([id, g]) => cookedG(rec, id, g)));
   return {
     ing, total: t, one: sum / all,
@@ -317,8 +324,8 @@ function cost(rec, slot, start, days, placed, ctx, work = !weekend(start)) {
 function weekCost(mains, days) {
   const w = Math.max(1, days / 7), n = k => mains.filter(r => r && r.main === k).length;
   let c = 0;
-  if (n('ryba') < 1) c += 130; if (n('ryba') > 2 * w) c += 25;
-  if (n('strukoviny') < 1) c += 110;
+  if (n('ryba') < 1) c += 220; if (n('ryba') > 2 * w) c += 25;
+  if (n('strukoviny') < 1) c += 180;
   c += Math.max(0, n('sladke') - w) * 30;
   c += Math.max(0, n('maso') - 2 * w) * 30 + Math.max(0, n('hydina') - 2 * w) * 15;
   if (mains.filter(r => r && !['maso', 'hydina', 'ryba'].includes(r.main)).length < 2) c += 20;

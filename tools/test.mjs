@@ -294,6 +294,18 @@ test('soups: cooked twice a week, never two at once', () => {
   const none = gen({ banned: soups.map(r => r.id), tries: 5 }).set; assert.ok(!none.some(isSoup)); assert.ok(none.filter(b => 'OV'.includes(b.slot)).length >= 5);
 });
 
+test('whole pieces: no half peppers or potatoes, and the calories still fit', () => {
+  const off = [];
+  for (const rec of RECIPES) for (const { id: slot } of P.SLOTS) if (P.fits(rec, slot)) for (let n = rec.keep === 1 ? 1 : 2; n <= rec.keep; n++) for (const pp of [people, people.map(p => ({ ...p, kcal: p.kcal * 1.17 }))]) {
+    const sc = P.scale(rec, slot, n, pp), want = pp.reduce((a, p) => a + p.kcal, 0) * P.slotOf(slot).share * n;
+    for (const [id, g] of sc.ing) { const o = FOODS.get(id), k = g / o.piece; if (o.unit) assert.ok(Math.abs(k - Math.round(k)) < 1e-9 && k >= 1 || (o.unit === 'konzerva' && k === 0.5), `${rec.id}: ${id} ${k}`); }
+    off.push(Math.abs(sc.total.kcal / want - 1)); assert.ok(off.at(-1) < 0.15, `${rec.id} ${slot} ${n}: ${(off.at(-1) * 100).toFixed(0)} %`);
+  }
+  assert.ok(off.reduce((a, b) => a + b, 0) / off.length < 0.02, 'on average');
+  assert.equal(P.roundG('paprika', 225), 300); assert.equal(P.roundG('paprika', 200), 150); assert.equal(P.roundG('zemiaky', 50), 120); assert.equal(P.roundG('citron', 20), 20);
+  assert.equal(P.roundG('cicer', 350), 240); assert.equal(P.roundG('cicer', 370), 480); assert.equal(P.roundG('kokosmlieko', 240), 200); assert.equal(P.roundG('kokosmlieko', 310), 400);
+});
+
 test('boxes: every meal for several days has its layout and sensible sizes', () => {
   for (const r of RECIPES) {
     const L = layoutOf(r), ids = new Set(r.ing.map(x => x[0])); if (r.keep > 1) assert.ok(hasLayout(r.id), r.id);
@@ -361,7 +373,7 @@ test('opened packs: what is bought, what spoils and which meal takes the rest', 
 const canned = (id, g) => ({ id, name: id, slots: 'OV', main: 'strukoviny', side: id, act: 10, total: 20, keep: 3, spice: '', steps: [], ing: [['cicer', g], ['ryza', 300]] });
 test('opened packs: the recipe says where the rest goes, shopping counts a new pack when it would spoil', () => {
   const rs = [canned('a', 36), canned('b', 36)], at = (start, r, x) => ({ id: `${start}_O`, slot: 'O', start, days: 2, r, cooked: false, ...x }), half = P.scale(rs[0], 'O', 2, people).ing[0][1];
-  assert.ok(half > 30 && half < 120, `less than half a can: ${half}`);
+  assert.equal(half, 120, 'half a can');
   const soon = [at('2027-01-04', 'a'), at('2027-01-07', 'b')], late = [at('2027-01-04', 'a'), at('2027-01-11', 'b')], q = batches => ({ batches, recipes: rs, people, stock: new Map(), from: '2027-01-04' });
   const a = P.leftovers(q(soon)), x = a.left.get('2027-01-04_O')[0];
   assert.equal(x.next.id, '2027-01-07_O'); assert.equal(x.g, 240 - half); assert.equal(x.until, '2027-01-08'); assert.equal(a.take.get('2027-01-07_O')[0].from.id, '2027-01-04_O');
@@ -383,7 +395,7 @@ test('opened packs: the plan uses up what it opens', () => {
       if (o.unit === 'konzerva') { rests++; if (r.next) used++; }
     }
   }
-  assert.ok(waste / 10 < 1.5, `packs left over in a week: ${waste / 10}`); assert.ok(rests - used <= 5 && used > 0, `cans left open in 10 weeks: ${rests - used} of ${rests}`);
+  assert.ok(waste / 10 < 1.5, `packs left over in a week: ${waste / 10}`); assert.ok(rests - used <= 2, `cans left open in 10 weeks: ${rests - used} of ${rests}`);
   // Half a can at home is used.
   let n = 0; for (let w = 0; w < 6; w++) { const { set } = P.plan({ from, to: P.addDays(from, 6), batches: [], recipes: RECIPES, people, stock: new Map([['kokosmlieko', { g: 200 }]]), rnd: seeded(w + 60), tries: 20 }); n += set.some(b => byId.get(b.r).ing.some(([f]) => f === 'kokosmlieko')); }
   assert.ok(n >= 5, `coconut milk used in ${n} of 6`);
