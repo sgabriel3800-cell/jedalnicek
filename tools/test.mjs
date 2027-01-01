@@ -104,6 +104,7 @@ test('targets', () => {
 });
 
 test('every day has all meals, each cooked for 2 or 3 days, and fits the calories', () => {
+  const need = people.map(p => daily(p, p.kcal).p[0]), got = [[], []];
   for (let s = 1; s <= 25; s++) {
     const { set } = gen({ rnd: seeded(s), tries: 20 });
     for (const b of set) { assert.ok(b.slot === 'R' && P.weekend(b.start) ? b.days === 1 : b.days === 2 || b.days === 3, b.id + ' ' + b.days); assert.ok(byId.get(b.r).keep >= b.days); }
@@ -114,9 +115,10 @@ test('every day has all meals, each cooked for 2 or 3 days, and fits the calorie
         P.scale(byId.get(b.r), id, b.days, people).per.forEach((p, i) => { sum[i] += p.kcal; prot[i] += p.p; });
       }
       people.forEach((p, i) => assert.ok(Math.abs(sum[i] / p.kcal - 1) < 0.06, `${d} ${p.name} ${sum[i]}`));
-      assert.ok(prot[0] >= 65 && prot[1] >= 85, `${d} protein ${prot}`);
+      people.slice(0, 2).forEach((p, i) => { assert.ok(prot[i] >= need[i], `${d} ${p.name} protein ${prot[i]}, at least ${need[i]}`); got[i].push(prot[i]); });
     }
   }
+  got.forEach((l, i) => { const mean = l.reduce((a, b) => a + b, 0) / l.length; assert.ok(mean > 1.5 * need[i], `protein on average ${mean}`); });
 });
 
 test('breastfeeding: days still fit, only the portion of the one who breastfeeds grows', () => {
@@ -145,6 +147,39 @@ test('the plan is varied', () => {
   }
   const mains = batches.filter(b => 'OV'.includes(b.slot)).map(b => b.r);
   assert.ok(new Set(mains).size >= mains.length - 1, 'main dishes do not repeat in 4 weeks');
+});
+
+test('saturated fat stays under a tenth of the energy on average, without losing calcium', () => {
+  const by = new Map(RECIPES.map(r => [r.id, r])), weeks = []; let batches = [];
+  for (let w = 0; w < 8; w++) {
+    const start = P.addDays(from, w * 7), end = P.addDays(start, 6), { set } = P.plan({ from: start, to: end, batches, recipes: RECIPES, people, rnd: seeded(w + 21) });
+    batches = [...batches, ...set]; weeks.push(P.averageOf(set.map(b => ({ b, rec: by.get(b.r) })), start, end));
+  }
+  const mean = k => weeks.reduce((a, x) => a + x[k], 0) / weeks.length;
+  assert.ok(mean('sat') < P.SAT, `saturated fat ${mean('sat').toFixed(1)} %`);
+  assert.ok(weeks.every(x => x.sat < P.SAT + 1), weeks.map(x => x.sat.toFixed(1)).join(', '));
+  assert.ok(mean('ca') >= P.CALCIUM, `calcium ${mean('ca').toFixed(1)}`);
+});
+
+test('average of days: weighted by the size of meals, only the days asked for', () => {
+  const rec = (sat, ca) => ({ ing: [[sat, 100], [ca, 100]] }), day = { b: { slot: 'O', start: from, days: 3 }, rec: rec('maslo', 'olej') }, next = { b: { slot: 'V', start: P.addDays(from, 1), days: 2 }, rec: rec('ryza', 'jogurt') };
+  const a = P.richness(day.rec), b = P.richness(next.rec);
+  assert.ok(a.sat > 30 && b.sat < 10 && b.ca > a.ca);
+  const one = P.averageOf([day, next], from, from); assert.ok(Math.abs(one.sat - a.sat) < 1e-9 && Math.abs(one.ca - a.ca) < 1e-9 && one.days === 0.3);
+  const two = P.averageOf([day, next, { b: day.b, rec: undefined }], from, P.addDays(from, 1));
+  assert.ok(Math.abs(two.sat - (2 * 0.3 * a.sat + 0.25 * b.sat) / 0.85) < 1e-9);
+  assert.deepEqual(P.averageOf([], from, from), { sat: 0, ca: 0, days: 0 });
+});
+
+test('changing a meal: after rich days lighter meals are offered first', () => {
+  const id = (n, s, r) => ({ id: P.batchId(P.addDays(from, n), s), slot: s, start: P.addDays(from, n), days: 3, r }), b = id(0, 'V', 'dal');
+  // The same lunch, only breakfast and snacks differ, so nothing else changes the order.
+  const first = (r, d, l) => {
+    const around = [id(-1, 'O', 'cina'), id(-1, 'R', r), id(-1, 'D', d), id(-1, 'L', l)], top = P.others(b, { batches: [b, ...around], recipes: RECIPES, people }).slice(0, 12);
+    return top.reduce((x, y) => x + P.richness(y.rec).sat, 0) / top.length;
+  };
+  const rich = first('chlieb-syr', 'syr-hrozno', 'rozok-syr'), light = first('pecena-kasa', 'ovocny-salat', 'jablkovy-kolac');
+  assert.ok(rich < light - 1, `${rich} % after rich meals, ${light} % after light ones`);
 });
 
 test('weekend breakfasts: a classic for one day, eggs at least once, not on weekdays', () => {

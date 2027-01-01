@@ -194,6 +194,34 @@ const gapDays = (b, start, days) => { // full days between two cookings; 0 = the
   return b.start >= e2 ? diffDays(e2, b.start) : e <= start ? diffDays(e, start) : 0;
 };
 
+// On average over several days, a rich meal is fine when lighter ones are around it: saturated fat under a tenth of the energy (WHO).
+// Leaving out cheese would take the calcium away too, so that is watched together with it: 41 mg in 100 kcal is 950 mg in 2 300 kcal.
+export const SAT = 10, CALCIUM = 41;
+const foodMemo = new WeakMap();
+// Of a recipe: { sat: % of the energy which comes from saturated fat, ca: mg of calcium in 100 kcal }.
+export function richness(rec) {
+  let v = foodMemo.get(rec);
+  if (!v) { const t = values(rec.ing), e = t.kcal || 1; foodMemo.set(rec, v = { sat: t.sat * 900 / e, ca: t.ca * 100 / e }); }
+  return v;
+}
+// The same for everything eaten on the days from..to, days: how many days' worth of food it is. list: [{ b, rec }]
+export function averageOf(list, from, to) {
+  let sat = 0, ca = 0, all = 0; const after = addDays(to, 1);
+  for (const { b, rec } of list) {
+    if (!rec || b.start >= after || endOf(b) <= from) continue;
+    const e = diffDays(b.start > from ? b.start : from, endOf(b) < after ? endOf(b) : after) * slotOf(b.slot).share, q = richness(rec);
+    sat += e * q.sat; ca += e * q.ca; all += e;
+  }
+  return all ? { sat: sat / all, ca: ca / all, days: all } : { sat: 0, ca: 0, days: 0 };
+}
+// Cost of a whole plan: a little under the limit is the aim, so that changing a meal by hand does not break it.
+const averageCost = a => Math.max(0, a.sat - SAT + 0.5) * 60 + Math.max(0, CALCIUM - a.ca) * 12;
+// Running account while meals are being chosen: how much is over the limits so far, and after one more cooking. A rich meal costs something only
+// when lighter ones have not made room for it, otherwise some recipes would never come up.
+const account = a => ({ sat: (a.sat - SAT) * a.days, ca: (CALCIUM - a.ca) * a.days });
+const added = (acc, rec, slot, days) => { const q = richness(rec), e = slotOf(slot).share * days; return { sat: acc.sat + e * (q.sat - SAT), ca: acc.ca + e * (CALCIUM - q.ca) }; };
+const overCost = acc => Math.max(0, acc.sat - 0.5) * 2 + Math.max(0, acc.ca) * 0.2;
+
 // What is around a place of the plan (history and plan), with the days between; the same for every recipe tried there.
 const around = (placed, start, days) => placed.filter(x => x.rec).map(x => ({ ...x, gap: gapDays(x.b, start, days) }));
 // Cost of cooking rec at this place of the plan; lower is better. placed: from around().
@@ -217,6 +245,7 @@ function cost(rec, slot, start, days, placed, ctx, work = !weekend(start)) {
   // Weekend mornings are for what is best straight from the pan, above all eggs; on weekdays there is no time for that.
   if (slot === 'R' && rec.keep === 1) c += work ? 30 : FAVOURITE.includes(rec.id) ? -75 : eggs(rec) ? -55 : -40;
   if (work) c += Math.max(0, rec.total - 50) / 4 + Math.max(0, rec.act - 20) / 2;
+  c += overCost(added(ctx.acc, rec, slot, days));
   const cv = ctx.cover(rec, slot, days);
   c -= cv.part * 30;
   for (const id of cv.have) if (ctx.soon.has(id)) c -= 22;
@@ -227,8 +256,8 @@ function cost(rec, slot, start, days, placed, ctx, work = !weekend(start)) {
 function weekCost(mains, days) {
   const w = Math.max(1, days / 7), n = k => mains.filter(r => r && r.main === k).length;
   let c = 0;
-  if (n('ryba') < 1) c += 45; if (n('ryba') > 2 * w) c += 25;
-  if (n('strukoviny') < 1) c += 35;
+  if (n('ryba') < 1) c += 70; if (n('ryba') > 2 * w) c += 25;
+  if (n('strukoviny') < 1) c += 55;
   c += Math.max(0, n('sladke') - w) * 30;
   c += Math.max(0, n('maso') - 2 * w) * 30 + Math.max(0, n('hydina') - 2 * w) * 15;
   if (mains.filter(r => r && !['maso', 'hydina', 'ryba'].includes(r.main)).length < 2) c += 20;
@@ -294,9 +323,11 @@ export function plan({ from, to, batches, recipes, people, stock = new Map(), ex
   gaps.sort((a, b) => MAINS.includes(b.slot) - MAINS.includes(a.slot) || (a.start < b.start ? -1 : a.start > b.start ? 1 : 0));
   const near = addDays(from, -30), past = keep.filter(b => endOf(b) > near).map(b => ({ b, rec: byId.get(b.r) }));
   const soupKept = past.filter(x => x.rec && x.rec.soup && MAINS.includes(x.b.slot)).map(x => x.b);
+  const acc0 = account(averageOf(past, from, to)); // what stays in the plan
   let best = null;
   for (let t = 0; t < (gaps.length ? tries : 0); t++) {
     const placed = [...past], picks = [], soup = soupPlaces(gaps, soupKept, from, to, rnd); let sum = soup.c;
+    ctx.acc = acc0;
     const used = new Set(); // food at home that should be used first counts once
     for (const g of gaps) {
       let top = null, topC = Infinity, real = 0; const near = around(placed, g.start, g.days), work = !weekend(g.start);
@@ -310,10 +341,11 @@ export function plan({ from, to, batches, recipes, people, stock = new Map(), ex
       if (!top) continue;
       const b = { id: batchId(g.start, g.slot), slot: g.slot, start: g.start, days: g.days, r: top.id, cooked: false };
       for (const id of ctx.cover(top, g.slot, g.days).have) if (soon.has(id)) used.add(id);
-      placed.push({ b, rec: top }); picks.push(b); sum += real;
+      placed.push({ b, rec: top }); picks.push(b); sum += real; ctx.acc = added(ctx.acc, top, g.slot, g.days);
     }
     const mains = placed.filter(({ b }) => MAINS.includes(b.slot) && endOf(b) > from && b.start <= to).map(x => x.rec);
     sum += weekCost(mains, diffDays(from, to) + 1);
+    sum += averageCost(averageOf(placed, from, to));
     if (!best || sum < best.sum) best = { sum, picks };
   }
   const set = best ? best.picks : [], ids = new Set(set.map(b => b.id));
@@ -324,7 +356,8 @@ export function plan({ from, to, batches, recipes, people, stock = new Map(), ex
 export function others(b, { batches, recipes, people, stock = new Map(), exclude = [], banned = [] }) {
   const byId = new Map(recipes.map(r => [r.id, r])), placed = around(batches.filter(x => x.id !== b.id).map(x => ({ b: x, rec: byId.get(x.r) })), b.start, b.days);
   const soon = new Set([...stock].filter(([, s]) => s.soon).map(([id]) => id));
-  const ctx = { soon, cover: (rec, slot, days) => cover(scale(rec, slot, days, people, b.start).ing, stock) };
+  const acc = account(averageOf(placed, addDays(b.start, -3), addDays(endOf(b), 2))); // the days around
+  const ctx = { soon, acc, cover: (rec, slot, days) => cover(scale(rec, slot, days, people, b.start).ing, stock) };
   return recipes.filter(r => r.id !== b.r && fits(r, b.slot) && r.keep >= b.days && allowed(r, exclude, banned))
     .map(rec => ({ rec, c: cost(rec, b.slot, b.start, b.days, placed, ctx), cover: ctx.cover(rec, b.slot, b.days) }))
     .sort((x, y) => x.c - y.c)
