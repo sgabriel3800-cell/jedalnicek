@@ -12,21 +12,30 @@ export function dayMap(plan, from) {
 const WS = ['ne', 'po', 'ut', 'st', 'št', 'pi', 'so'];
 const short = d => { const x = toDate(d); return `${WS[x.getDay()]} ${x.getDate()}. ${x.getMonth() + 1}.`; };
 const range = (a, b) => a === b ? short(a) : `${short(a)} – ${short(b)}`;
+const MOST = 6; // lines in one notice
 // The message about the difference between two dayMaps, or null when there is none from today on (a change taken back).
 // gen: { from, to } when a whole plan was made; name: recipe id → name; who: who did it.
 export function news(before, after, { gen, today, who = '', name }) {
   const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])].filter(k => k.slice(0, 10) >= today && before[k] !== after[k]).sort();
   if (!keys.length) return null;
   const by = who ? ` (${who})` : '', first = keys[0].slice(0, 10);
-  if (gen) return { title: `Nový jedálniček${by}`, body: `Naplánované dni: ${range(gen.from, gen.to)}`, day: gen.from };
+  if (gen) { // the days and what will be eaten, lunch and dinner first: a closed notice shows only a few lines
+    const meals = slot => [...new Set(Object.keys(after).filter(k => k.endsWith('|' + slot) && k.slice(0, 10) >= gen.from && k.slice(0, 10) <= gen.to).sort().map(k => name(after[k])))];
+    const lines = ['O', 'V', 'R'].map(s => [slotOf(s).name, meals(s)]).filter(x => x[1].length).map(([n, l]) => `${n}: ${l.join(', ')}`);
+    return { title: `Nový jedálniček${by}`, body: [range(gen.from, gen.to), ...lines].join('\n'), day: gen.from };
+  }
   const runs = [];
   for (const { id } of SLOTS) for (const k of keys.filter(k => k.endsWith('|' + id))) {
     const d = k.slice(0, 10), l = runs.at(-1);
-    if (l && l.slot === id && l.r === after[k] && diffDays(l.to, d) === 1) l.to = d; else runs.push({ slot: id, r: after[k], from: d, to: d });
+    if (l && l.slot === id && l.r === after[k] && diffDays(l.to, d) === 1) l.to = d; else runs.push({ slot: id, r: after[k], from: d, to: d, was: new Set() });
+    if (before[k]) runs.at(-1).was.add(before[k]);
   }
   runs.sort((a, b) => a.from < b.from ? -1 : a.from > b.from ? 1 : 0);
-  const lines = runs.slice(0, 3).map(x => `${slotOf(x.slot).name} ${range(x.from, x.to)}: ${x.r ? name(x.r) : 'zatiaľ nič'}`);
-  if (runs.length > 3) lines.push(`Ďalšie zmeny: ${runs.length - 3}`);
+  const lines = runs.slice(0, MOST).map(x => {
+    const was = [...x.was].map(name).join(', ');
+    return `${slotOf(x.slot).name} ${range(x.from, x.to)}: ${x.r ? name(x.r) + (was ? ` (namiesto: ${was})` : '') : `vynechané ${was}`}`;
+  });
+  if (runs.length > MOST) lines.push(`Ďalšie zmeny: ${runs.length - MOST}`);
   return { title: `Zmena v jedálničku${by}`, body: lines.join('\n'), day: first };
 }
 

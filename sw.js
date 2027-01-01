@@ -1,5 +1,5 @@
 // Keeps Jedálniček working offline. Bump VERSION (and BUILD in app.js) whenever any file below changes.
-const VERSION = 'jedalnicek-v9';
+const VERSION = 'jedalnicek-v10';
 const FILES = [
   './', './index.html', './style.css', './app.js', './plan.js', './foods.js', './kaufland.js', './recipes.js', './boxes.js', './push.js', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
@@ -40,7 +40,7 @@ self.addEventListener('fetch', e => {
 
 // A notice from the other phone. Every message must show something, otherwise the iPhone stops delivering them.
 self.addEventListener('push', e => {
-  let d = {}; try { d = e.data.json().data || {}; } catch { /* shown without details */ }
+  let d = {}; try { const p = e.data.json(); d = p.data || p.notification || p; } catch { /* shown without details */ }
   e.waitUntil(self.registration.showNotification(d.title || 'Jedálniček', { body: d.body || 'V jedálničku je zmena.', tag: d.tag || 'plan', icon: './icons/icon-192.png', lang: 'sk', data: { day: d.day || '' } }));
 });
 self.addEventListener('notificationclick', e => {

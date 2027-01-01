@@ -305,12 +305,14 @@ test('notices: what is said about a change of the plan', () => {
   assert.deepEqual(m, { '2027-01-04|O': 'gulas', '2027-01-05|O': 'gulas', '2027-01-04|V': 'dal', '2027-01-05|V': 'dal' });
   assert.equal(news(m, m, opt), null); assert.equal(news(m, { ...m }, { ...opt, gen: { from: '2027-01-04', to: '2027-01-10' } }), null);
   assert.deepEqual(news(m, dayMap([a[0], pb('2027-01-04', 'V', 'minestrone', 2)], '2027-01-04'), opt),
-    { title: 'Zmena v jedálničku (Jana)', body: 'Večera po 4. 1. – ut 5. 1.: Minestrone s fazuľou a cestovinou', day: '2027-01-04' });
-  assert.equal(news(m, dayMap([a[1]], '2027-01-04'), { ...opt, today: '2027-01-05', who: '' }).body, 'Obed ut 5. 1.: zatiaľ nič');
+    { title: 'Zmena v jedálničku (Jana)', body: `Večera po 4. 1. – ut 5. 1.: Minestrone s fazuľou a cestovinou (namiesto: ${nm('dal')})`, day: '2027-01-04' });
+  assert.equal(news(m, dayMap([a[1]], '2027-01-04'), { ...opt, today: '2027-01-05', who: '' }).body, 'Obed ut 5. 1.: vynechané Hovädzí guláš so zemiakmi');
   assert.equal(news(m, {}, { ...opt, today: '2027-01-06' }), null); // only the past differs
-  const g = news(m, dayMap([pb('2027-01-11', 'O', 'chilli')], '2027-01-04'), { ...opt, gen: { from: '2027-01-11', to: '2027-01-17' } });
-  assert.deepEqual(g, { title: 'Nový jedálniček (Jana)', body: 'Naplánované dni: po 11. 1. – ne 17. 1.', day: '2027-01-11' });
-  const many = news({}, dayMap(['R', 'D', 'O', 'L', 'V'].map(s => pb('2027-01-05', s, 'dal')), '2027-01-04'), opt); assert.equal(many.body.split('\n').length, 4); assert.match(many.body, /Ďalšie zmeny: 2$/);
+  const g = news(m, dayMap([pb('2027-01-11', 'O', 'chilli'), pb('2027-01-14', 'O', 'gulas'), pb('2027-01-11', 'V', 'dal', 2), pb('2027-01-11', 'D', 'bublanina')], '2027-01-04'), { ...opt, gen: { from: '2027-01-11', to: '2027-01-17' } });
+  assert.deepEqual(g, { title: 'Nový jedálniček (Jana)', body: `po 11. 1. – ne 17. 1.\nObed: ${nm('chilli')}, ${nm('gulas')}\nVečera: ${nm('dal')}`, day: '2027-01-11' });
+  const many = news({}, dayMap(['R', 'D', 'O', 'L', 'V'].flatMap(s => [pb('2027-01-05', s, 'dal'), pb('2027-01-08', s, 'gulas')]), '2027-01-04'), opt); assert.equal(many.body.split('\n').length, 7); assert.match(many.body, /Ďalšie zmeny: 4$/); assert.doesNotMatch(many.body, /namiesto/);
+  // A whole new week fits into one message (Firebase takes 4096 bytes).
+  for (let s = 1; s <= 10; s++) { const n = news({}, dayMap(gen({ rnd: seeded(s), tries: 5 }).set, from), { ...opt, today: from, gen: { from, to: P.addDays(from, 13) } }); assert.ok(Buffer.byteLength(JSON.stringify(n)) < 3000 && /\nObed: .+\nVečera: .+\nRaňajky: ./.test(n.body), n.body); }
 });
 
 test('notices: the key is checked, signed for and used; nothing but sending is asked for', async () => {
