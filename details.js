@@ -732,7 +732,7 @@ Podávanie: Okoreň, posyp pažítkou a podávaj s chlebom ({chlieb}) a uhorkou 
 !Nesoľ, šunka je slaná.
 #prazenica-huby|panvica, miska, varecha, nôž a doska
 Priprav si: Cibuľu ({cibula}) nakrájaj nadrobno, šampiňóny ({sampinony}) očisti vlhkou utierkou a nakrájaj na plátky. Vajcia ({vajcia}) rozšľahaj v miske.
-Huby: Na panvici na stupni 8 roztop maslo ({maslo}), 3 minúty opekaj cibuľu, pridaj huby a štipku rasce a na stupni 10 opekaj 6 až 8 minút, kým sa neodparí všetka voda.
+Huby: Na panvici na stupni 8 zohrej olej ({olej}), 3 minúty opekaj cibuľu, pridaj huby a štipku rasce a na stupni 10 opekaj 6 až 8 minút, kým sa neodparí všetka voda.
 Vajcia: Stiahni na stupeň 5, vlej vajcia a varechou ich pomaly zhŕňaj 3 až 5 minút, kým nie sú tuhé.
 @sol
 Podávanie: Posyp vňaťou a podávaj s chlebom ({chlieb}).
@@ -819,7 +819,7 @@ Pečenie: Peč 20 minút, kým stred nie je pevný.
 Podávanie: Nechaj 5 minút chladnúť, potom ich vylúpni nožom. Podávaj s chlebom ({chlieb}) a paradajkami ({paradajky}).
 !Po vybratí spľasnú, to je normálne.
 #tvarohova-natierka|miska, strúhadlo, nôž a doska
-Tvaroh: Zmäknuté maslo ({maslo}) vymiešaj vidličkou s tvarohom ({tvaroh}) a jogurtom ({jogurt}).
+Tvaroh: Tvaroh ({tvaroh}) vymiešaj vidličkou s jogurtom ({jogurt}) dohladka.
 Reďkovky: Reďkovky ({redkovka}) umy, nastrúhaj nahrubo a zľahka vyžmýkaj.
 Ochutenie: Vmiešaj reďkovky, veľmi nadrobno nakrájanú cibuľu ({cibula}), pažítku a pol ČL sladkej papriky.
 @sol
@@ -843,10 +843,10 @@ Podávanie: Natri na chlieb ({chlieb}) a podávaj s paprikou a uhorkou ({uhorka}
 #vajickova-natierka|malý hrniec, miska, vidlička, nôž a doska
 @vajcia
 Roztlačenie: Vychladnuté vajcia roztlač vidličkou, alebo ich nastrúhaj.
-Miešanie: Pridaj grécky jogurt ({greckyjogurt}), zmäknuté maslo ({maslo}), 1 ČL horčice, veľmi nadrobno nakrájanú cibuľu ({cibula}) a pažítku.
+Miešanie: Pridaj grécky jogurt ({greckyjogurt}), 1 ČL horčice, veľmi nadrobno nakrájanú cibuľu ({cibula}) a pažítku.
 @sol
 Podávanie: Natri na chlieb ({chlieb}) a podávaj s paradajkami ({paradajky}).
-!Vajcia nechaj úplne vychladnúť, v teplých sa maslo roztopí.
+!Vajcia nechaj úplne vychladnúť, z teplých nátierka zredne.
 #livance|mixér, panvica, malý hrniec, lopatka
 Múka z vločiek: Vločky ({vlocky}) rozmixuj nasucho na hrubú múku.
 Cesto: Pridaj banány ({banan}), vajcia ({vajcia}), mlieko ({mlieko}), 1 ČL škorice a 1 ČL kypriaceho prášku a rozmixuj. Nechaj 5 minút stáť, zhustne.
@@ -857,7 +857,7 @@ Podávanie: Podávaj s ovocím a gréckym jogurtom ({greckyjogurt}).
 #ryzova-kasa|hrniec s hrubším dnom, sitko, nôž a doska
 Predvarenie: Ryžu ({ryza}) prepláchni, zalej vodou, na stupni 14 priveď do varu, 3 minúty povar na stupni 8 a sceď. Kaša bude krémovejšia a mlieko sa menej pripáli.
 Varenie: Zalej ju mliekom ({mlieko}), pridaj vanilku a na stupni 5 var 25 minút. Každé 2 až 3 minúty premiešaj odspodu.
-Dokončenie: Odstav, vmiešaj maslo ({maslo}) a hrozienka ({hrozienka}), zmäknú v teple.
+Dokončenie: Odstav, vmiešaj hrozienka ({hrozienka}), zmäknú v teple.
 Podávanie: Hrušky ({hruska}) umy a nakrájaj na kocky. Daj na kašu so škoricou a nasekanými orechmi ({orechy}).
 !Na druhý deň kaša stuhne, rozmiešaj ju s trochou mlieka.
 #chia-puding|misa, metlička, mixér, poháre s vekom

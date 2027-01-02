@@ -51,7 +51,7 @@ parky|Párky|mas|265 13 1 23.3|1|ks 55|park, parok, frankfurt, frankfurt park, d
 losos|Losos|mas|200 20 0 13|.8|ks 150|losos
 treska|Filé z bielej ryby|mas|75 17 0 0.8|.8||tresk, biel ryb, ryb file, =file, =ryba, =ryby, =rybu
 vajcia|Vajcia|mli|143 12.6 0.7 9.5|.95|ks 55|vajc, vajec, vajic
-mlieko|Mlieko polotučné|mli|47 3.4 4.9 1.5|.95|ml|mliek
+mlieko|Mlieko plnotučné|mli|64 3.3 4.7 3.5|.95|ml|mliek
 smotana|Smotana na varenie|mli|136 2.8 4.1 12|.95|ml|smotan, smotan na varen
 kyslasmotana|Kyslá smotana|mli|165 3 4 15|1||kysl smotan
 jogurt|Biely jogurt|mli|67 3.8 4.6 3.7|1||jogurt, biel jogurt

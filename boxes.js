@@ -91,10 +91,10 @@ chlieb-syr|-|maslo,syr,paprika,uhorka
 ovsena-noc|k
 pecena-kasa|k
 vajecne-muffiny|p|paradajky
-tvarohova-natierka|-|paprika|Nátierka=tvaroh,jogurt,maslo,redkovka,cibula
+tvarohova-natierka|-|paprika|Nátierka=tvaroh,jogurt,redkovka,cibula
 hummus-chlieb|-|uhorka,paradajky|Hummus=cicer,tahini,olej,cesnak,citron
 fazulova-natierka|-|uhorka,paprika|Nátierka=fazula,cerstvysyr,olej,cibula
-vajickova-natierka|-|paradajky|Nátierka=vajcia,greckyjogurt,maslo,cibula
+vajickova-natierka|-|paradajky|Nátierka=vajcia,greckyjogurt,cibula
 livance|p|greckyjogurt|Ovocie=ovocie
 ryzova-kasa|k|||ryza
 chia-puding|k

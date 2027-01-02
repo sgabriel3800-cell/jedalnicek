@@ -24,7 +24,7 @@ parky|Frankfurtské párky||220|3
 losos|Losos atlantický|K-Blue Bay|
 treska|Mrazená aljašská treska|K-Classic|400
 vajcia|Podstielkové vajcia M|K-Classic|550
-mlieko|Trvanlivé polotučné mlieko 1,5 %|K-Classic|1000|5
+mlieko|Trvanlivé plnotučné mlieko 3,5 %||1000|5
 smotana|Smotana na varenie 12 %|K-Classic|200|4
 kyslasmotana|Kyslá smotana|K-Classic|200|5
 jogurt|Biely jogurt|K-Classic|500|5

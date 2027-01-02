@@ -75,10 +75,10 @@ chlieb-syr|Zelenina=paprika,uhorka
 ovsena-noc|*Kaša
 pecena-kasa|*Kaša
 vajecne-muffiny|Vaječné muffiny/${MUF}/75=vajcia,paprika,spenat,sunka,syr,mlieko
-tvarohova-natierka|Nátierka=tvaroh,jogurt,maslo,redkovka,cibula
+tvarohova-natierka|Nátierka=tvaroh,jogurt,redkovka,cibula
 hummus-chlieb|Hummus=cicer,tahini,olej,cesnak,citron;Zelenina=uhorka,paradajky
 fazulova-natierka|Nátierka=fazula,cerstvysyr,olej,cibula;Zelenina=uhorka,paprika
-vajickova-natierka|Nátierka=vajcia,greckyjogurt,maslo,cibula|~vajcia
+vajickova-natierka|Nátierka=vajcia,greckyjogurt,cibula|~vajcia
 livance|Lievance/${LIE}/45=vlocky,banan,vajcia,mlieko,olej;Ovocie=ovocie
 ryzova-kasa|*Kaša
 chia-puding|*Puding

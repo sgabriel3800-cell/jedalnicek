@@ -13,7 +13,7 @@ import * as P from './plan.js';
 import { access, dayMap, news, readKey, send, tryKey } from './push.js';
 
 // Shown in Nastavenia; keep equal to the number in sw.js VERSION.
-const BUILD = 27;
+const BUILD = 28;
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -269,7 +269,7 @@ function renderNutr() {
 $('#nwho').addEventListener('change', e => { nwho = +e.target.value; renderNutr(); });
 
 /* ---------- on top of the plan: a protein shake and the like ---------- */
-const EXTRAS = [['Proteín s vodou', 120, 23], ['Proteín s mliekom', 240, 32], ['Proteínová tyčinka', 200, 20]];
+const EXTRAS = [['Proteín s vodou', 120, 23], ['Proteín s mliekom', 280, 31], ['Proteínová tyčinka', 200, 20]];
 const SMALLER = [['R', 'Celý deň rovnomerne'], ['D', 'Od desiaty'], ['O', 'Od obeda'], ['L', 'Od olovrantu'], ['V', 'Len z večere'], ['', 'Porcie nezmenšovať']];
 const lessText = (x, pp, list = S.extra) => P.SLOTS.map(s => [s.name.toLowerCase(), P.cutOf(list, x.who, pp[x.who].kcal, day, s.id)]).filter(c => c[1] >= 5);
 function extraRow(x, pp) {
@@ -294,7 +294,8 @@ function openExtra(x) {
 }
 // The values used last time for the same thing, so the label has to be read only once.
 function fillExtra() {
-  const e = EXTRAS[+$('input[name=ek]:checked').value], old = e && S.extra.filter(x => x.name === e[0]).sort((a, b) => (b.at || 0) - (a.at || 0))[0];
+  const e = EXTRAS[+$('input[name=ek]:checked').value], old = e && S.extra.filter(x => x.name === e[0] && !(x.kcal === 240 && x.p === 32)) // not what was offered with 1,5 % milk
+   .sort((a, b) => (b.at || 0) - (a.at || 0))[0];
   $('#ekcal').value = !e ? '' : old ? old.kcal : e[1]; $('#eprot').value = !e ? '' : old ? old.p || '' : e[2];
 }
 function readExtra() {

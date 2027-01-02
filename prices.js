@@ -51,7 +51,7 @@ parky|1.75|bal
 losos|22.90|kg
 treska|4.39|bal
 vajcia|~2.79|bal
-mlieko|0.89|bal
+mlieko|~1.09|bal
 smotana|~0.65|bal
 kyslasmotana|~0.59|bal
 jogurt|~1.19|bal
