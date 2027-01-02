@@ -46,7 +46,7 @@ r('burrito', 'Tortilly s kuraťom, fazuľou a kukuricou', 'OV', 'hydina', 'peciv
   'Náplň 3 dni v chladničke. Tortilly plň až pred jedlom, na cesty ich zabaľ do alobalu.',
   'Fazuľu a kukuricu roztlač, náplň daj do polovice mäkkej tortilly a nakrájaj na kolieska.');
 r('vyvar', 'Kurací vývar s mäsom a rezancami', 'OV', 'hydina', 'cestoviny', [20, 75], 3,
-  'kurstehna 600, mrkva 350, petrzlen 150, zeler 150, cibula 100, hrasok 150, cestoviny 260, chlieb 200, voda 1600', 'soľ, celé čierne korenie, bobkový list, petržlenová vňať',
+  'kurstehna 600, mrkva 350, petrzlen 150, zeler 150, cibula 100, hrasok 150, cestoviny 260, chlieb 180, voda 1600', 'soľ, celé čierne korenie, bobkový list, petržlenová vňať',
   ['Kura daj do studenej vody s korením, bobkovým listom a cibuľou vcelku a pomaly priveď do varu. Penu zober. [8>5]',
     'Po 30 minútach pridaj mrkvu, petržlen a zeler na kolieska a var ďalších 25 minút. [6]',
     'Mäso vyber a natrhaj. Do vývaru pridaj hrášok, po 3 minútach vráť mäso a dosoľ. [7]',
@@ -182,7 +182,7 @@ r('dal', 'Dal z červenej šošovice s ryžou', 'OV', 'strukoviny', 'ryza', [15,
   'Dal 3 dni v chladničke, dobre sa mrazí. Ryžu var čerstvú: po uvarení vydrží v chladničke len do druhého dňa.',
   'Hladký a mäkký, jogurt ho ešte zjemní.');
 r('sosovicovy-privarok', 'Šošovicový prívarok s vajcom', 'O', 'strukoviny', 'pecivo', [15, 45], 3,
-  'sosovica 320, cibula 200, mrkva 200, kyslasmotana 120, muka 25, olej 20, vajcia 330, chlieb 300, voda 1200, uhorky 120', 'soľ, čierne korenie, bobkový list, majorán, ocot',
+  'sosovica 320, cibula 200, mrkva 200, kyslasmotana 120, muka 25, olej 20, vajcia 330, chlieb 260, voda 1200, uhorky 120', 'soľ, čierne korenie, bobkový list, majorán, ocot',
   ['Šošovicu prepláchni a s bobkovým listom a mrkvou na kocky var vo vode 25 až 30 minút. [14>6]',
     'Na oleji opeč cibuľu dozlatista, zasyp múkou, krátko opraž a vmiešaj do šošovice. [8]',
     'Vmiešaj kyslú smotanu, majorán a kvapku octu a 5 minút povar. [5]',
@@ -351,14 +351,14 @@ r('gulasova', 'Gulášová polievka', 'OV', 'maso', 'pecivo', [25, 110], 3,
     'Dochuť majoránom a cesnakom a podávaj s chlebom.'],
   'V chladničke 3 dni, na druhý deň je lepšia.', 'Mäso natrhaj na vlákna, zemiaky roztlač. Porciu odober pred solením.');
 r('kapustnica', 'Kapustnica so šunkou a zemiakmi', 'OV', 'maso', 'pecivo', [20, 50], 3,
-  'kyslakapusta 600, zemiaky 500, sunka 250, cibula 150, pretlak 40, kyslasmotana 200, olej 25, chlieb 280, voda 1100', 'sladká paprika, rasca, bobkový list, majorán, cesnak',
+  'kyslakapusta 600, zemiaky 500, sunka 250, cibula 150, pretlak 40, kyslasmotana 150, olej 25, chlieb 280, voda 1100', 'sladká paprika, rasca, bobkový list, majorán, cesnak',
   ['Na oleji opeč cibuľu a šunku na kocky. [8]',
     'Odstav, vmiešaj sladkú papriku a pretlak, pridaj prepláchnutú pokrájanú kapustu, korenie a vodu.',
     'Var 20 minút, pridaj zemiaky na kocky a var ďalších 15 minút. [14>7]',
     'Podávaj so smotanou a chlebom.'],
   'V chladničke 3 dni, na druhý deň je lepšia. Smotanu pridaj až na tanier.', 'Kapustu nakrájaj nadrobno a nedosáľaj, kapusta aj šunka sú slané.');
 r('borsc', 'Boršč s hovädzím a kyslou smotanou', 'OV', 'maso', 'pecivo', [25, 110], 3,
-  'hovadzie 400, cvikla 400, kapusta 300, zemiaky 400, mrkva 150, cibula 150, pretlak 30, olej 20, kyslasmotana 150, chlieb 240, voda 1200', 'soľ, čierne korenie, bobkový list, ocot, cesnak',
+  'hovadzie 400, cvikla 400, kapusta 300, zemiaky 400, mrkva 150, cibula 150, pretlak 30, olej 20, kyslasmotana 100, chlieb 240, voda 1200', 'soľ, čierne korenie, bobkový list, ocot, cesnak',
   ['Mäso na kocky var s bobkovým listom 70 minút. [10>5]',
     'Na oleji 10 minút dus cibuľu, mrkvu a nastrúhanú cviklu s pretlakom a lyžicou octu. [7]',
     'K mäsu pridaj zemiaky a kapustu na rezance, po 10 minútach aj cviklu a var ešte 10 minút. [7>6]',
@@ -372,7 +372,7 @@ r('kokosova', 'Kokosová polievka s kuraťom a rezancami', 'OV', 'hydina', 'cest
     'Dochuť sójovou omáčkou a citrónom a nalej na rezance.'],
   'V chladničke 2 dni, rezance skladuj zvlášť.', 'Porciu odober pred sójovou omáčkou. Mäso aj zeleninu nakrájaj nadrobno.');
 r('rybacia', 'Krémová rybacia polievka so zemiakmi', 'OV', 'ryba', 'pecivo', [15, 35], 2,
-  'treska 500, zemiaky 600, por 200, mrkva 150, smotana 200, mlieko 300, maslo 25, chlieb 200, voda 600', 'soľ, kôpor, bobkový list, čierne korenie',
+  'treska 500, zemiaky 600, por 200, mrkva 150, smotana 200, mlieko 300, maslo 15, chlieb 200, voda 600', 'soľ, kôpor, bobkový list, čierne korenie',
   ['Na masle 5 minút dus pór a mrkvu. [8]',
     'Pridaj zemiaky na kocky, bobkový list a vodu a 15 minút var. [14>7]',
     'Vlej mlieko a smotanu, pridaj rozmrazenú rybu na kúsky a 5 minút ju nechaj slabo vrieť. [5]',
@@ -392,7 +392,7 @@ r('cesnakova', 'Cesnaková polievka so syrom a krutónmi', 'V', 'syr', 'pecivo',
     'Podávaj so syrom a krutónmi.'],
   'Polievka 2 dni v chladničke, krutóny skladuj v suchu.', 'Krutóny sú tvrdé, daj radšej mäkký chlieb.');
 r('karfiolova', 'Karfiolová polievka s vajcom', 'V', 'syr', 'pecivo', [15, 35], 3,
-  'karfiol 700, zemiaky 300, mrkva 150, vajcia 165, smotana 200, muka 30, maslo 30, chlieb 280, voda 1100', 'soľ, muškátový oriešok, petržlenová vňať',
+  'karfiol 700, zemiaky 300, mrkva 150, vajcia 165, smotana 200, muka 30, maslo 20, chlieb 280, voda 1100', 'soľ, muškátový oriešok, petržlenová vňať',
   ['Na masle osmaž múku, zalej vodou a rozšľahaj dohladka. [5>14]',
     'Pridaj mrkvu a zemiaky na kocky, po 8 minútach karfiol na ružičky a var ďalších 10 minút. [7]',
     'Za stáleho miešania vlej rozšľahané vajcia, 3 minúty povar a pridaj smotanu. [6]',
@@ -482,7 +482,7 @@ r('strapacky', 'Strapačky s kyslou kapustou', 'OV', 'syr', 'zemiaky', [15, 30],
     'Gnocchi uvar [14>10], sceď a zmiešaj s kapustou [8]. Podávaj so smotanou.'],
   'V chladničke 3 dni, zohrej na panvici.', 'Kapustu dobre prepláchni a nakrájaj nadrobno, nedosáľaj.');
 r('zemiakova-polievka', 'Zemiaková polievka s hubami', 'V', 'syr', 'pecivo', [20, 45], 3,
-  'zemiaky 900, sampinony 250, mrkva 200, petrzlen 100, cibula 100, kyslasmotana 200, muka 25, olej 20, chlieb 240, voda 1200', 'soľ, rasca, majorán, cesnak',
+  'zemiaky 900, sampinony 250, mrkva 200, petrzlen 100, cibula 100, kyslasmotana 150, muka 25, olej 20, chlieb 240, voda 1200', 'soľ, rasca, majorán, cesnak',
   ['Na oleji opeč cibuľu a huby, zapráš múkou a premiešaj. [8]',
     'Pridaj zeleninu a zemiaky na kocky, zalej vodou, okoreň a 25 minút var. [14>7]',
     'Smotanu rozmiešaj s troškou polievky, vlej ju späť a už nevar. Podávaj s chlebom.'],
@@ -503,7 +503,7 @@ r('ryzovy-nakyp', 'Ryžový nákyp s jablkami a tvarohom', 'O', 'sladke', 'ryza'
 
 /* ---------- quick dinners ---------- */
 r('omeleta', 'Omeleta so syrom a hráškom', 'V', 'vajcia', 'pecivo', [15, 15], 1,
-  'vajcia 660, mlieko 100, syr 120, hrasok 250, paradajky 300, maslo 25, chlieb 280', 'soľ, čierne korenie, pažítka',
+  'vajcia 660, mlieko 100, syr 120, hrasok 250, paradajky 300, maslo 15, chlieb 280', 'soľ, čierne korenie, pažítka',
   ['Hrášok var 3 minúty v troche vody a sceď. [14>8]',
     'Vajcia rozšľahaj s mliekom a korením a primiešaj hrášok.',
     'Na masle peč pod pokrievkou 6 až 8 minút, kým vajce nie je celé tuhé. Väčšie množstvo rozdeľ na dve panvice. [6]',
@@ -575,25 +575,25 @@ r('sosovicova-rychla', 'Rýchla polievka z červenej šošovice', 'V', 'strukovi
 
 /* ---------- weekend breakfasts, each for one day ---------- */
 r('miesane-vajicka', 'Miešané vajíčka s cibuľkou', 'R', 'slane', 'pecivo', [15, 15], 1,
-  'vajcia 550, cibula 100, maslo 25, chlieb 320, paradajky 300', 'soľ, čierne korenie, pažítka',
+  'vajcia 550, cibula 100, maslo 15, chlieb 320, paradajky 300', 'soľ, čierne korenie, pažítka',
   ['Cibuľu nakrájaj nadrobno a na masle ju opeč dosklovita. [8]',
     'Vlej rozšľahané vajcia a miešaj, kým nie sú tuhé. [5]',
     'Osoľ, posyp pažítkou a podávaj s chlebom a paradajkami.'],
   'Priprav len na jedno jedenie.', 'Vajíčka musia byť celkom tuhé. Porciu odober pred solením.');
 r('volske-oka', 'Volské oká s opečeným chlebom', 'R', 'slane', 'pecivo', [15, 15], 1,
-  'vajcia 550, maslo 30, chlieb 320, paprika 300', 'soľ, čierne korenie, sladká paprika',
+  'vajcia 550, maslo 20, chlieb 320, paprika 300', 'soľ, čierne korenie, sladká paprika',
   ['Chlieb opeč nasucho na panvici alebo v hriankovači. [8]',
     'Na masle opekaj vajcia 3 až 4 minúty, kým bielok celý nestuhne. Kto chce tuhý žĺtok, prikryje panvicu. [6]',
     'Osoľ, okoreň a podávaj s chlebom a paprikou.'],
   'Priprav len na jedno jedenie.', 'Oko opeč z oboch strán, žĺtok musí byť tuhý. Nakrájaj ho na kúsky.');
 r('hemendex', 'Hemendex so šunkou', 'R', 'slane', 'pecivo', [15, 15], 1,
-  'vajcia 440, sunka 200, maslo 20, chlieb 320, uhorka 300', 'čierne korenie, pažítka',
+  'vajcia 440, sunka 200, maslo 15, chlieb 320, uhorka 300', 'čierne korenie, pažítka',
   ['Plátky šunky na masle krátko opeč z oboch strán. [8]',
     'Na šunku rozbi vajcia, prikry a 4 minúty opekaj. [6]',
     'Okoreň a podávaj s chlebom a uhorkou. Soliť netreba, šunka je slaná.'],
   'Priprav len na jedno jedenie.', 'Žĺtok musí byť tuhý, šunku nakrájaj na malé kúsky.');
 r('prazenica-huby', 'Praženica s hubami', 'R', 'slane', 'pecivo', [15, 20], 1,
-  'vajcia 495, sampinony 300, cibula 80, maslo 30, chlieb 340', 'soľ, rasca, čierne korenie, petržlenová vňať',
+  'vajcia 495, sampinony 300, cibula 80, maslo 20, chlieb 340', 'soľ, rasca, čierne korenie, petržlenová vňať',
   ['Na masle opeč cibuľu, pridaj huby na plátky a rascu a opekaj, kým sa neodparí voda. [8>10]',
     'Vlej rozšľahané vajcia a miešaj, kým nie sú tuhé. [5]',
     'Osoľ, posyp vňaťou a podávaj s chlebom.'],
@@ -642,11 +642,11 @@ r('sunkova-natierka', 'Šunkovo-syrová nátierka', 'R', 'natierka', 'pecivo', [
   ['Šunku posekaj nadrobno alebo rozmixuj.', 'Zmiešaj ju so syrom, jogurtom a pažítkou.', 'Natieraj na chlieb a podávaj s uhorkou.'],
   'V chladničke 2 dni.', 'Natri len tenko, šunka aj syr sú slané.');
 r('bryndzova-natierka', 'Bryndzová nátierka s paprikou', 'R', 'natierka', 'pecivo', [10, 10], 3,
-  'bryndza 125, tvaroh 250, maslo 25, chlieb 400, paprika 300, cibula 30', 'sladká paprika, rasca, pažítka',
+  'bryndza 125, tvaroh 250, maslo 10, chlieb 400, paprika 300, cibula 30', 'sladká paprika, rasca, pažítka',
   ['Maslo nechaj zmäknúť a vymiešaj ho s bryndzou a tvarohom.', 'Pridaj nadrobno nakrájanú cibuľu, papriku a rascu.', 'Natieraj na chlieb a podávaj s čerstvou paprikou.'],
   'V chladničke 3 dni.', 'Dieťaťu odlož časť tvarohu s maslom bez bryndze, je veľmi slaná.');
 r('chlieb-syr', 'Chlieb s maslom, syrom a zeleninou', 'R', 'slane', 'pecivo', [5, 5], 3,
-  'chlieb 400, maslo 45, syr 130, paprika 300, uhorka 300', 'pažítka',
+  'chlieb 400, maslo 25, syr 130, paprika 300, uhorka 300', 'pažítka',
   ['Chlieb natri maslom a polož naň syr.', 'Zeleninu nakrájaj a podávaj k chlebu.'],
   'Priprav čerstvé, suroviny vydržia celé dni.', 'Nakrájaj na malé kúsky, syr na tenké pásiky.');
 r('ovsena-noc', 'Ovsená kaša cez noc s jablkom', 'R', 'sladke', 'ovocie', [10, 10], 3,
@@ -671,7 +671,7 @@ r('vajecne-muffiny', 'Vaječné muffiny so zeleninou', 'R', 'slane', 'pecivo', [
     'Peč 20 minút. Podávaj s chlebom a paradajkami.'],
   'V chladničke 3 dni, stačí krátko zohriať.', 'Detské muffiny sprav bez šunky, je slaná.');
 r('tvarohova-natierka', 'Tvarohová nátierka s reďkovkou', 'R', 'natierka', 'pecivo', [10, 10], 3,
-  'tvaroh 400, jogurt 100, maslo 30, redkovka 150, cibula 30, chlieb 400, paprika 200', 'soľ, pažítka, sladká paprika',
+  'tvaroh 400, jogurt 100, maslo 15, redkovka 150, cibula 30, chlieb 400, paprika 200', 'soľ, pažítka, sladká paprika',
   ['Tvaroh vymiešaj s mäkkým maslom a jogurtom.',
     'Vmiešaj nastrúhané reďkovky, nadrobno nakrájanú cibuľu a pažítku.',
     'Natieraj na chlieb a podávaj s paprikou.'],
@@ -812,7 +812,7 @@ r('tvaroh-kakao', 'Kakaový tvarohový krém s banánom', 'D', 'mliecne', 'ovoci
   ['Tvaroh, mlieko, kakao, med a polovicu banánov rozmixuj dohladka.', 'Zvyšný banán nakrájaj navrch.'],
   'V chladničke 2 dni, banán krájaj čerstvý.', 'Vhodné aj bez medu, banán sladí dosť.');
 r('zelenina-dip', 'Zeleninové paličky s jogurtovým dipom', 'D', 'slane', 'pecivo', [10, 10], 3,
-  'mrkva 250, paprika 250, uhorka 300, greckyjogurt 250, chlieb 160, olej 10', 'pažítka, cesnak na chuť, štipka soli',
+  'mrkva 250, paprika 250, uhorka 300, greckyjogurt 250, chlieb 130, olej 10', 'pažítka, cesnak na chuť, štipka soli',
   ['Zeleninu nakrájaj na paličky.', 'Jogurt zmiešaj s olejom a pažítkou.', 'Podávaj s chlebom.'],
   'Zelenina v uzavretej nádobe a dip zvlášť 3 dni v chladničke.', 'Surovú mrkvu dieťaťu nastrúhaj alebo ju uvar domäkka.');
 r('ovsene-kolaciky', 'Ovsené koláčiky z banánu', 'D', 'pecene', 'obilniny', [10, 30], 3,
@@ -849,7 +849,7 @@ r('cuketove-muffiny', 'Slané cuketové muffiny so syrom', 'D', 'pecene', 'obiln
     'Pridaj múku s kypriacim práškom a oregano a rozdeľ do formy.', 'Peč 22 až 25 minút.'],
   'V chladničke 3 dni, dajú sa zmraziť.', 'Mäkké, do ruky, netreba upravovať.');
 r('hummus-mrkva', 'Hummus s mrkvou a chlebom', 'D', 'slane', 'pecivo', [10, 10], 3,
-  'cicer 240, tahini 25, citron 30, cesnak 3, mrkva 300, chlieb 160', 'soľ, rasca',
+  'cicer 240, tahini 25, citron 30, cesnak 3, mrkva 300, chlieb 130', 'soľ, rasca',
   ['Cícer prepláchni a rozmixuj s tahini, citrónom, cesnakom a lyžicou vody.', 'Podávaj s mrkvovými paličkami a chlebom.'],
   'V chladničke 3 dni.', 'Mrkvu nastrúhaj alebo uvar domäkka.');
 r('gulky-vlocky', 'Nepečené guľky z vločiek a hrozienok', 'D', 'pecene', 'obilniny', [15, 30], 3,

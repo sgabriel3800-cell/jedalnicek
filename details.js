@@ -1051,6 +1051,18 @@ Suché: Múku ({muka}) zmiešaj s kakaom ({kakao}) a 1 ČL kypriaceho prášku, 
 Forma: Vymasti ju a vysyp múkou, prebytok vyklep. Cesto nalej najviac do dvoch tretín.
 Pečenie: Peč 40 minút, špajdľa má vyjsť suchá. Nechaj 10 minút chladnúť a až potom vyklop.
 !Neprilepí sa, keď ju vyklápaš vlažnú, nie horúcu ani studenú.
+#domaci-chlieb|veľká misa, varecha alebo robot s hákom, utierka, valček, plech, papier na pečenie, štetec, mriežka
+Maslo a mlieko: Maslo ({maslo}) roztop v mikrovlnke na 350 W, asi minútu, a nechaj ho trochu vychladnúť. Mlieko ({mlieko}) zohrej len tak, aby bolo na prste príjemne vlažné. Horúce by droždie zničilo.
+Cesto: Do mlieka rozdrob droždie ({drozdie}), pridaj cukor ({cukor}) a zamiešaj. Do veľkej misy daj múku ({muka}) a soľ (1 ČL na 450 g múky), prilej mlieko s droždím a maslo a premiešaj varechou.
+Miesenie: Mies 8 až 10 minút rukami alebo asi 5 minút robotom s hákom, kým nie je cesto hladké a neprestane sa lepiť na misu. Keď sa lepí stále, pridaj lyžicu múky. Keď je suché a trhá sa, pridaj lyžicu mlieka.
+Prvé kysnutie: Nechaj ho v mise, prikry utierkou a polož na teplé miesto bez prievanu na 45 minút.
+Tvarovanie: Cesto vyklop na dosku. Rozdeľ ho na {#} rovnaké kusy, jeden má asi {#g}. Každý vyvaľkaj na obdĺžnik hrubý asi 1 cm a zroluj ako roládu. Konce zahni dospodu, aby neostali otvorené.
+Druhé kysnutie: Plech vylož papierom a polož naň sendviče spojom dole. Nechaj medzi nimi miesto, ešte narastú. Na jeden plech patria dva. Prikry utierkou a nechaj 60 minút kysnúť. Asi 15 minút pred koncom zapni rúru.
+@rura
+Potretie: Vajce ({vajcia}) rozšľahaj vidličkou s lyžicou vody a štetcom ním potri vrch aj boky.
+Pečenie: Plech zasuň na výšku 2 a peč 30 až 35 minút dozlatista. Hotový chlieb znie duto, keď naň zospodu poklopeš. Keď vrch tmavne priskoro, prikry ho papierom na pečenie.
+Chladnutie: Hneď ho prelož na mriežku, na plechu by sa zaparil. Nechaj ho celkom vychladnúť, aspoň hodinu. Jeden sendvič potom nakrájaj na 14 krajcov, jeden má asi 25 g a tak s ním rátajú porcie.
+!Cesto nekysne? Mlieko bolo príliš horúce alebo je droždie staré. Vyskúšaj ho: v troche vlažného mlieka s cukrom má do 10 minút speniť. Namiesto 20 g čerstvého stačí 7 g sušeného, to je jedno vrecúško.
 `;
 
 const CANS = { cicer: 'Cícer', fazula: 'Fazuľa' };
@@ -1084,6 +1096,8 @@ export const WORDS = [
   ['Polievka a mixér', '', /tyčový mixér|rozmixuj/i, 'Hlavu tyčového mixéra drž ponorenú, kým sa točí, inak horúce strieka. Do stolného mixéra nedávaj vriace, para vyrazí vrchnák.', r => r.soup],
   ['Múka bez hrudiek', '', /zasyp múkou|prisyp múku|zapráš múkou/i, 'Múku s tukom minútu miešaj. Tekutinu prilievaj najprv po troškách a vždy rozmiešaj dohladka, až potom pridaj zvyšok.'],
   ['Skúška špajdľou', '', /špajdľ/i, 'Pichni ju do stredu. Keď vyjde suchá, je upečené. Keď je na nej cesto, peč ešte 5 minút a skús znova.'],
+  ['Hladké cesto', 'drozdie', null, 'Cesto tlač dlaňou od seba, prelož, otoč o štvrtinu a opakuj. Hladké je vtedy, keď sa nelepí na ruky a po zatlačení prstom sa pomaly vráti.'],
+  ['Kysnutie', 'drozdie', null, 'Cesto má narásť asi na dvojnásobok. V chladnej kuchyni to trvá dlhšie, riaď sa radšej objemom než hodinkami. Pomôže vypnutá rúra so zapnutým svetlom.'],
   ['Kypriaci prášok', '', /kypriac/i, 'Nie je to sóda. Jedno bežné vrecúško má asi 12 g, čo sú 3 ČL.'],
 ];
 

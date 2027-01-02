@@ -132,6 +132,7 @@ gulky-vlocky|Le living and co|lelivingandco/8389743107
 hruska-tvaroh|Shari's Berries|sharisberries/16613092594
 kefir-banan|Foodista|foodista/3469565974
 cviklova-babovka|Kimberly Vardeman|kimberlykv/2324747491
+domaci-chlieb|jeffreyw|jeffreyww/5307865320
 `;
 export const LICENCE = { name: 'CC BY 2.0', url: 'https://creativecommons.org/licenses/by/2.0/' };
 const MAP = new Map(LIST.trim().split('\n').map(l => { const [id, by, at] = l.split('|'), n = at.split('/')[1]; return [id, { by, page: `https://www.flickr.com/photos/${at}`, small: `./photos/s/${n}.webp`, big: `./photos/${n}.webp` }]; }));

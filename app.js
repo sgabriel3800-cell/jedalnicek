@@ -5,6 +5,7 @@ import { detail } from './details.js';
 import * as A from './appliances.js';
 import { photoOf, LICENCE } from './photos.js';
 import { SIZES, readSizes } from './boxes.js';
+import { BREAD, dough } from './bread.js';
 import { about, plateText } from './portions.js';
 import { ROWS, daily } from './nutrients.js';
 import { CHECKED, cost, priceOf, readEuro, total } from './prices.js';
@@ -12,7 +13,7 @@ import * as P from './plan.js';
 import { access, dayMap, news, readKey, send, tryKey } from './push.js';
 
 // Shown in Nastavenia; keep equal to the number in sw.js VERSION.
-const BUILD = 25;
+const BUILD = 26;
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -147,13 +148,13 @@ function renderDay() {
   if (!got.plan) { box.innerHTML = loading(); return; }
   const more = `<button class="lnk xplus" data-act="extra">Pridať proteín alebo niečo navyše</button>`, xrows = extra.map(x => extraRow(x, pp)).join('');
   if (!any) {
-    box.innerHTML = `<div class="empty"><b>Na tento deň ešte nie je jedálniček</b><p>Navrhnem raňajky, obed, večeru aj desiaty. Každé jedlo sa varí raz na 2 až 3 dni.</p><button class="pri" data-act="gen">Navrhnúť jedálniček</button>${day === today() ? '<p>Treba len niečo na dnešný večer?</p><button class="sec" data-act="quick">Rýchla večera</button>' : ''}</div>${xrows ? `<ul class="meals">${xrows}</ul>` : ''}${more}`;
+    box.innerHTML = bakeNote(day) + `<div class="empty"><b>Na tento deň ešte nie je jedálniček</b><p>Navrhnem raňajky, obed, večeru aj desiaty. Každé jedlo sa varí raz na 2 až 3 dni.</p><button class="pri" data-act="gen">Navrhnúť jedálniček</button>${day === today() ? '<p>Treba len niečo na dnešný večer?</p><button class="sec" data-act="quick">Rýchla večera</button>' : ''}</div>${xrows ? `<ul class="meals">${xrows}</ul>` : ''}${more}`;
     return;
   }
   const t = today(), late = day === t ? S.plan.filter(b => !b.cooked && b.start < t && b.start >= P.addDays(t, -5) && recBy.has(b.r)) : [];
   const eve = day === t ? S.plan.find(b => b.slot === 'R' && b.start === P.addDays(t, 1) && !b.cooked && recBy.has(b.r) && recBy.get(b.r).keep > 1) : null; // the others are made fresh
   box.innerHTML = (late.length ? `<div class="note"><p><b>Uvarili ste to?</b> ${late.map(b => esc(recBy.get(b.r).name)).join(', ')}</p><div class="drow"><button class="sec" data-act="lateno">Nevarili sme</button><button class="pri sm" data-act="lateyes">Áno, uvarené</button></div></div>` : '') +
-    `<ul class="meals">${meals.map(({ s, b, sc }) => {
+    bakeNote(day) + `<ul class="meals">${meals.map(({ s, b, sc }) => {
       if (!b) return `<li class="meal"><button class="mopen" data-act="fill" data-slot="${s.id}" data-day="${day}"><span class="mslot">${s.name}</span><b class="mute">Vybrať jedlo</b></button>${s.id === 'V' && day === t ? '<button class="cook" data-act="quick">Rýchla večera</button>' : ''}</li>`;
       const r = recBy.get(b.r), k = P.diffDays(b.start, day), now = k === 0;
       const st = now ? (b.cooked ? 'Hotové' : r.total > 15 ? 'Variť' : 'Pripraviť') + (b.days > 1 ? ` na ${b.days} ${dni(b.days)}` : b.cooked ? '' : ' len na tento deň') : `${k + 1}. deň z ${b.days}, stačí ${r.side === 'pecivo' || 'DL'.includes(s.id) ? 'vybrať z chladničky' : 'zohriať'}`;
@@ -161,6 +162,42 @@ function renderDay() {
         ${now && day <= t ? `<button class="cook ${b.cooked ? 'on' : ''}" data-act="cook" data-id="${b.id}" aria-pressed="${!!b.cooked}">${b.cooked ? OK + 'Hotovo' : 'Hotovo'}</button>` : ''}${perLines(sc, plates(b, day), b.id)}</li>`;
     }).join('')}${xrows}</ul>${more}` +
     (eve ? `<div class="note"><p><b>Dnes večer priprav raňajky na zajtra:</b> ${esc(recBy.get(eve.r).name)}</p><button class="lnk" data-act="open" data-id="${eve.id}">Otvoriť recept</button></div>` : '');
+}
+
+/* ---------- bread baked at home ---------- */
+const bakes = () => isSet() && got.plan && got.stock ? P.bakings({ batches: S.plan, recipes: recs, people: people(), stock: foodStock(), from: today() }) : [];
+const loaves = n => `${n * BREAD.loaves} ${n * BREAD.loaves < 5 ? 'sendviče' : 'sendvičov'}`;
+function bakeNote(d) {
+  const x = bakes().find(b => b.start === d); if (!x) return '';
+  const now = d === today(), l = x.for.map(b => `${{ D: 'desiatu', V: 'večeru' }[b.slot] || P.slotOf(b.slot).name.toLowerCase()} ${shortDay(ON, b.start)}`);
+  return `<div class="note bake"><p><b>${now ? 'Dnes' : 'V tento deň'} upeč chlieb: ${loaves(x.n)}</b><br>Na ${l.length > 3 ? `${l.slice(0, 3).join(', ')} a ešte ${l.length - 3}×` : l.join(', ')}<br>${BREAD.act} minút práce, s kysnutím asi 3 hodiny</p>
+    <div class="drow"><button class="sec" data-act="bread" data-n="${x.n}">Recept</button>${now ? `<button class="pri sm" data-act="baked" data-n="${x.n}">Upečené</button>` : ''}</div></div>`;
+}
+let bn = 0; // for how many doughs the recipe is shown, 0 = closed
+function renderBread() {
+  const ing = dough(bn), r = BREAD, steps = stepsOf(r, ing, 0, { n: bn * r.loaves, each: 390 }), miss = new Set(P.cover(ing, foodStock()).missing.map(x => x[0])), slice = P.values([[r.food, 25]]), t = total(ing, S.prices);
+  $('#bbody').innerHTML = `<div class="shead"><h2 id="bname">${r.name}</h2><button class="x" data-act="close" aria-label="Zavrieť">${X}</button></div>
+    ${photo(r)}<p class="meta">${r.act} min práce, s kysnutím a pečením asi 3 hodiny<br>Podľa receptu <a href="${r.source.url}" target="_blank" rel="noopener">${r.source.name}</a>, ${r.source.by}, ${r.source.site}</p>
+    <div class="seg" role="radiogroup" aria-label="Koľko chleba">${[1, 2].map(n => `<input type="radio" name="bn" id="bn${n}" value="${n}" ${n === bn ? 'checked' : ''}><label for="bn${n}">${loaves(n)}</label>`).join('')}</div>
+    <p class="hint">${loaves(bn)} majú spolu asi ${P.weight(bn * r.yield)}, to je ${bn * r.yield / 25} krajcov. Krajec (25 g) má asi ${n0(slice.kcal)} kcal a ${NF1.format(slice.p)} g bielkovín.</p>
+    <h3 class="sub">Suroviny</h3>
+    <ul class="ings">${ing.map(([id, g]) => `<li>${S.stock.size ? OK.replace('<svg', `<svg class="${miss.has(id) ? 'no' : ''}"`) : ''}<span class="t">${product(id)}</span><span class="v">${P.amount(id, g)}<small>${priceTag(id, g)}</small></span></li>`).join('')}</ul>
+    <p class="isum"><span>Suroviny spolu</span><b>${eur(t.v, t.est)}</b></p>
+    <p class="mute" style="padding-top:10px">Na dochutenie: ${r.spice}, 1 ČL na 450 g múky. Vajce je na potretie.</p>
+    ${gear(r, steps)}
+    <h3 class="sub">Postup</h3><ol class="stepl">${r.steps.map(s => `<li>${shortStep(r, s)}</li>`).join('')}</ol>
+    ${recipeDetail(steps, '', 1)}
+    <div class="kid"><b>Pre dieťa</b>${r.kid}</div>
+    <h3 class="sub">Uskladnenie</h3><p>${r.store}</p>
+    <div class="ract"><button class="pri" data-act="baked" data-n="${bn}">Upečené, pridať chlieb do zásob</button><p class="hint">Suroviny sa odrátajú zo zásob. Keď nestíhate piecť, zapíšte kúpený chlieb do Zásob a pečenie sa samo posunie.</p></div>`;
+}
+$('#bbody').addEventListener('change', e => { if (e.target.name === 'bn') { bn = +e.target.value; renderBread(); $(`#bn${bn}`).focus(); } });
+$('#bdlg').addEventListener('close', () => { bn = 0; });
+function baked(n) {
+  const used = dough(n).map(([id, g]) => { const s = S.stock.get(id); return [id, s && s.g > 0 ? Math.round(Math.min(g, s.g)) : 0]; }).filter(x => x[1]);
+  const go = k => { for (const [id, g] of used) moveStock(id, -k * g); moveStock(BREAD.food, k * n * BREAD.yield); render(); };
+  if ($('#bdlg').open) $('#bdlg').close();
+  go(1); toast(`Chlieb je v zásobách, ${P.weight(n * BREAD.yield)}`, 'Vrátiť', () => go(-1));
 }
 
 /* ---------- nutrition values ---------- */
@@ -324,7 +361,7 @@ function renderPlan() {
   if (drag && drag.ghost) return; // after it is dropped
   const end = P.addDays(wstart, 6), a = P.toDate(wstart), z = P.toDate(end);
   $('#wlabel').textContent = `${a.getDate()}. ${a.getMonth() === z.getMonth() ? '' : MG[a.getMonth()] + ' '}– ${z.getDate()}. ${MG[z.getMonth()]}`;
-  if (!isSet()) { $('#week').innerHTML = $('#wbox').innerHTML = ''; $('#legend').innerHTML = got.set ? needSetup() : ''; return; }
+  if (!isSet()) { $('#week').innerHTML = $('#wbox').innerHTML = $('#wbake').innerHTML = ''; $('#legend').innerHTML = got.set ? needSetup() : ''; return; }
   const cols = P.SLOTS.filter(s => snacks === 'DL'.includes(s.id)), kinds = new Set(), t = today(), from = mv.on && batchBy(mv.pick); if (!from) mv.pick = '';
   // Where the chosen meal can go; before one is chosen, which of them can be moved at all.
   const can = b => P.movable(b, t) && (!from || b.id === from.id || (P.suits(recBy.get(from.r), b.slot) && P.suits(recBy.get(b.r), from.slot)));
@@ -346,6 +383,8 @@ function renderPlan() {
   }
   $('#week').style.setProperty('--n', cols.length); $('#week').innerHTML = h;
   const box = P.boxesAtOnce({ batches: S.plan, recipes: recs, people: people(), from: wstart, days: 7, opts: boxOpts() });
+  const bk = bakes().filter(x => x.start >= wstart && x.start <= end);
+  $('#wbake').innerHTML = bk.length ? `<b>Pečenie chleba</b><br>${bk.map(x => `<button class="lnk" data-act="bread" data-n="${x.n}">${dayText(x.start)}: ${loaves(x.n)}</button>`).join('<br>')}` : '';
   $('#wbox').innerHTML = box.length ? `<b>Krabičky na tento týždeň</b><br>Naraz ich budete potrebovať najviac ${boxText(box)}.` : '';
   $('#legend').innerHTML = [...kinds].map(k => `<span><i ${kv(k)}></i>${KIND[k] || ''}</span>`).join('');
 }
@@ -450,6 +489,7 @@ function renderRecipe() {
     ${days > 1 ? `<div class="seg" role="radiogroup" aria-label="Množstvo surovín"><input type="radio" name="one" id="one0" ${cur.one ? '' : 'checked'}><label for="one0">Na ${days} ${dni(days)}</label><input type="radio" name="one" id="one1" ${cur.one ? 'checked' : ''}><label for="one1">Na 1 deň</label></div>` : ''}
     <ul class="ings">${ing.map(([id, g]) => `<li>${S.stock.size ? OK.replace('<svg', `<svg class="${id === 'voda' || miss.has(id) ? 'no' : ''}"`) : ''}<span class="t">${product(id)}</span><span class="v">${P.amount(id, g)}${id === 'voda' ? '' : `<small>${priceTag(id, g)}</small>`}</span></li>`).join('')}</ul>
     ${ingSum(ing, cur.one ? 1 : days)}
+    ${ing.some(([id]) => id === BREAD.food) ? `<button class="lnk" data-act="bread" data-n="1">Recept na domáci chlieb</button>` : ''}
     ${b && !b.cooked ? restBox(b) : ''}
     ${r.spice ? `<p class="mute" style="padding-top:10px">Na dochutenie: ${esc(r.spice)}</p>` : ''}
     ${S.stock.size ? '<p class="hint" style="padding-top:6px">Fajka znamená, že je toho doma dosť.</p>' : ''}
@@ -470,7 +510,7 @@ function renderRecipe() {
 function onPlate(x, sc, oneDay) {
   const cell = (r, i) => { const a = r.n && (r.n[i] ? `<b>${n2(r.n[i])} ks</b>` : '–'), g = r.of ? '' : `${n0(about(r.g[i]))} g`, ml = r.ml ? `${n0(about(r.ml[i]))} ml` : ''; return a ? a + (g && r.n[i] ? `<small>${g}</small>` : '') : `<b>${g}</b>${ml ? `<small>${ml}</small>` : ''}`; };
   const sum = x.rows.filter(r => !r.of), made = x.made.map(m => `${m.label}: spolu ich sprav <b>${oneDay ? m.day : m.all}</b>${m.each ? `, na jeden kus asi ${n0(about(m.each))} g zmesi` : ''}.`);
-  const note = [x.rows.some(r => r.ml) ? 'Mililitre odmeriaš hrnčekom alebo naberačkou.' : '', x.rows.some(r => r.ids[0] === 'chlieb' && r.ids.length === 1) ? 'Krajec chleba je tenký, asi 25 g.' : ''].filter(Boolean).join(' ');
+  const note = [x.rows.some(r => r.ml) ? 'Mililitre odmeriaš hrnčekom alebo naberačkou.' : '', x.rows.some(r => r.ids[0] === 'chlieb' && r.ids.length === 1) ? 'Krajec chleba má asi 25 g, z jedného domáceho sendviča ich je 14.' : ''].filter(Boolean).join(' ');
   return `<h3 class="sub">Na tanier</h3><table class="port plt"><thead><tr><th></th>${sc.per.map(p => `<th>${esc(p.name)}</th>`).join('')}</tr></thead>
     <tbody>${x.rows.map(r => `<tr${r.of ? ' class="of"' : ''}><th scope="row">${esc(r.label)}</th>${sc.per.map((_, i) => `<td>${cell(r, i)}</td>`).join('')}</tr>`).join('')}${sum.length > 1 ? `<tr class="all"><th scope="row">Spolu</th>${sc.per.map((_, i) => `<td><b>${n0(about(sum.reduce((a, r) => a + r.g[i], 0)))} g</b></td>`).join('')}</tr>` : ''}</tbody></table>
     ${made.length ? `<p class="made">${made.join('<br>')}</p>` : ''}<p class="hint">Váha hotového jedla, všetko je približne.${note ? ' ' + note : ''}</p>`;
@@ -489,9 +529,9 @@ const ON = ['v nedeľu', 'v pondelok', 'v utorok', 'v stredu', 'vo štvrtok', 'v
 const shortDay = (names, d) => `${names[P.toDate(d).getDay()]} ${P.toDate(d).getDate()}. ${P.toDate(d).getMonth() + 1}.`;
 const shortName = id => foodName(id).replace(/ (\(|v konzerve|v náleve).*/, '');
 function restBox(b) {
-  const x = P.leftovers({ batches: S.plan, recipes: recs, people: people(), stock: foodStock() }), take = x.take.get(b.id) || [], left = x.left.get(b.id) || [];
+  const x = P.leftovers({ batches: S.plan, recipes: recs, people: people(), stock: foodStock(), bake: bakes() }), take = x.take.get(b.id) || [], left = x.left.get(b.id) || [];
   if (!take.length && !left.length) return '';
-  return `<div class="rest"><b>Otvorené balenia</b><ul>${take.map(t => `<li>${shortName(t.id)}: zober najprv zvyšok z ${shortDay(TILL, t.from.start)}, je ho ${P.amount(t.id, t.g)}.</li>`).join('')}${left.map(l => `<li>${shortName(l.id)}: ostane ${P.amount(l.id, l.g)}. ${l.next ? `Odlož do krabičky, ${shortDay(ON, l.next.start)} sa použije do jedla ${esc(recBy.get(l.next.r).name)}.` : `V pláne už na to nič nie je, treba to minúť do ${shortDay(TILL, l.until)}`}</li>`).join('')}</ul></div>`;
+  return `<div class="rest"><b>Otvorené balenia</b><ul>${take.map(t => `<li>${shortName(t.id)}: zober najprv zvyšok z ${shortDay(TILL, t.from.start)}, je ho ${P.amount(t.id, t.g)}.</li>`).join('')}${left.map(l => `<li>${shortName(l.id)}: ostane ${P.amount(l.id, l.g)}. ${l.next ? `Odlož do krabičky, ${shortDay(ON, l.next.start)} sa použije ${l.next.slot === P.BAKE ? 'do chleba' : `do jedla ${esc(recBy.get(l.next.r).name)}`}.` : `V pláne už na to nič nie je, treba to minúť do ${shortDay(TILL, l.until)}`}</li>`).join('')}</ul></div>`;
 }
 function boxes(r, slot, days, start) {
   const o = boxOpts(), x = P.boxesFor(r, slot, days, people(), start, o);
@@ -514,7 +554,10 @@ function openSwap(b, title, quick = false) {
   $('#sdays').hidden = !quick || !!P.batchAt(S.plan, P.addDays(b.start, 1), b.slot); $('#sd1').checked = true;
   $('#sname').textContent = title; $('#sq').value = ''; renderSwap(); $('#sdlg').showModal(); $('#sdlg').scrollTop = 0;
 }
-function missText(cv, rest = []) { const l = cv.missing.map(x => x[0]).filter(id => !rest.includes(id)); return !S.stock.size ? '' : l.length ? `chýba ${listText(l, 3).toLowerCase()}` : 'všetko je doma'; }
+function missText(cv, rest = []) { const l = cv.missing.map(x => x[0]).filter(id => !rest.includes(id)); return !S.stock.size ? '' : l.length ? toGet(l, 'chýba ', 3).toLowerCase() : 'všetko je doma'; }
+const cap = s => s && s[0].toUpperCase() + s.slice(1);
+// Bread is not bought but baked.
+const toGet = (ids, buy, max) => { const l = ids.filter(id => id !== BREAD.food); return [l.length ? buy + listText(l, max).toLowerCase() : '', l.length < ids.length ? 'upiecť chlieb' : ''].filter(Boolean).join(', '); };
 const swapInfo = x => [KIND[x.rec.main], `${x.rec.total} min`, x.rest.length ? `minie zvyšok: ${x.rest.map(shortName).join(', ').toLowerCase()}` : '', missText(x.cover, x.rest)].filter(Boolean).join(', ');
 function swapList() { // what fits the time and the search
   const fast = !$('#stime').hidden && $('#st0').checked, q = P.norm($('#sq').value.trim()), all = fast ? P.quick(sw.list) : sw.list;
@@ -573,7 +616,7 @@ function renderStock() {
     const all = P.fromStock({ recipes: recs, people: people(), stock: foodStock(), exclude: exclude(), banned: banned() }).filter(x => [...zk].some(k => x.rec.slots.includes(k)));
     const l = all.slice(0, zmore ? 20 : 5);
     h = `<h2 class="sub">Čo z toho uvariť</h2><div class="seg seg3" role="radiogroup" aria-label="Druh jedla">${[['OV', 'Hlavné'], ['R', 'Raňajky'], ['D', 'Desiata']].map(([v, t]) => `<input type="radio" name="zk" id="zk${v}" value="${v}" ${zk === v ? 'checked' : ''}><label for="zk${v}">${t}</label>`).join('')}</div>
-      ${l.length ? `<ul class="rows">${l.map(x => `<li><button class="row" data-act="rec" data-r="${x.rec.id}">${thumb(x.rec)}<span class="t">${esc(x.rec.name)}<small>${x.missing.length ? `Dokúpiť: ${listText(x.missing.map(m => m[0])).toLowerCase()}` : 'Všetko je doma'}</small></span><span class="v">${n0(x.part * 100)} %</span></button></li>`).join('')}</ul>${all.length > 5 && !zmore ? '<button class="lnk" data-act="zmore">Ukázať ďalšie</button>' : ''}`
+      ${l.length ? `<ul class="rows">${l.map(x => `<li><button class="row" data-act="rec" data-r="${x.rec.id}">${thumb(x.rec)}<span class="t">${esc(x.rec.name)}<small>${x.missing.length ? cap(toGet(x.missing.map(m => m[0]), 'dokúpiť: ')) : 'Všetko je doma'}</small></span><span class="v">${n0(x.part * 100)} %</span></button></li>`).join('')}</ul>${all.length > 5 && !zmore ? '<button class="lnk" data-act="zmore">Ukázať ďalšie</button>' : ''}`
         : '<p class="mute" style="padding:14px 0">Z týchto potravín zatiaľ nič nevychádza, pridaj ešte niečo.</p>'}`;
   }
   $('#zcook').innerHTML = h;
@@ -627,7 +670,7 @@ function renderShop() {
   const box = $('#nlist');
   if (!isSet()) { box.innerHTML = got.set ? needSetup() : loading(); return; }
   if (!got.plan || !got.stock || !got.cart) { box.innerHTML = loading(); return; }
-  const t = today(), q = { batches: S.plan, recipes: recs, people: people(), stock: foodStock(), from: t }, one = $('#nk1').checked, cd = one ? P.cookDays(q) : [], at = Math.max(0, cd.findIndex(x => x[0] === nday));
+  const t = today(), q = { batches: S.plan, recipes: recs, people: people(), stock: foodStock(), from: t, bake: bakes() }, one = $('#nk1').checked, cd = one ? P.cookDays(q) : [], at = Math.max(0, cd.findIndex(x => x[0] === nday));
   const sh = one && cd.length ? P.shoppingOn(cd[at][0], q) : P.shopping({ ...q, to: one ? t : $('#nk3').checked ? P.addDays(t, 2) : '' });
   buyNow = new Map(sh.buy.map(x => [x.id, x.g]));
   const own = [...S.cart].filter(([, x]) => x.name && !x.done).sort((a, b) => (a[1].at || 0) - (b[1].at || 0));
@@ -647,11 +690,11 @@ function renderShop() {
   // The whole shopping: what is still to be bought and what is in the cart already.
   const own2 = l => l.reduce((a, [, x]) => a + (x.price > 0 ? x.price : 0), 0), a = total(sh.buy.map(x => [x.id, x.g]), S.prices), c = total(done.filter(([, x]) => !x.name).map(([id, x]) => [id, x.g]), S.prices);
   const toBuy = a.v + own2(own), inCart = c.v + own2(done.filter(([, x]) => x.name)), est = a.est + c.est, bare = [...own, ...done.filter(([, x]) => x.name)].filter(([, x]) => !(x.price > 0)).length;
-  priced = [...sh.buy.map(x => x.id), ...done.filter(([, x]) => !x.name).map(([id]) => id)].filter((id, i, l) => l.indexOf(id) === i);
+  priced = [...sh.buy.map(x => x.id), ...done.filter(([, x]) => !x.name).map(([id]) => id)].filter((id, i, l) => id !== BREAD.food && l.indexOf(id) === i);
   if (toBuy + inCart > 0) h = `<div class="total"><p><span>${one ? 'Tento nákup' : 'Celý nákup'}</span><b>${eur(toBuy + inCart, est)}</b></p>${inCart ? `<p class="part"><span>Už kúpené</span><span>${eur(inCart, c.est)}</span></p><p class="part"><span>Ešte kúpiť</span><span>${eur(toBuy, a.est)}</span></p>` : ''}
     <p class="hint">Bežné ceny v Kauflande bez zliav (${CHECKED}).${est ? ` Pri cene s „asi“ ide o odhad (${est}), oprav ju podľa bločku.` : ''}${bare ? ' Čo ste dopísali bez ceny, v súčte nie je.' : ''}</p><button class="lnk" data-act="prices">Upraviť ceny</button></div>` + h;
   if (cd.length) h = cookDay(cd, at, sh.before) + h;
-  const rest = one ? [] : [...P.leftovers({ batches: S.plan.filter(b => b.start >= t), recipes: recs, people: people(), stock: foodStock() }).left.values()].flat().filter(x => !x.next);
+  const rest = one ? [] : [...P.leftovers({ batches: S.plan.filter(b => b.start >= t), recipes: recs, people: people(), stock: foodStock(), bake: q.bake }).left.values()].flat().filter(x => !x.next);
   if (rest.length) h += `<details><summary>Z balení ostane (${rest.length})</summary><p>Na tieto zvyšky už v pláne nič nie je:</p><ul class="left">${rest.map(x => `<li>${shortName(x.id)} ${P.amount(x.id, x.g)}, minúť do ${shortDay(TILL, x.until)}</li>`).join('')}</ul></details>`;
   const open = [...box.querySelectorAll('details')].map(d => d.open && d.querySelector('summary').textContent.slice(0, 6));
   box.innerHTML = h;
@@ -661,7 +704,7 @@ function renderShop() {
 function cookDay(cd, at, before) {
   const [d, l] = cd[at], t = today(), go = (i, sign, label) => `<button data-act="nday" data-day="${cd[i] ? cd[i][0] : ''}" aria-label="${label}" ${cd[i] ? '' : 'disabled'}>${sign}</button>`;
   return `<div class="cday"><div class="cnav">${go(at - 1, '‹', 'Skoršie varenie')}<div><small>${at ? 'Ďalšie varenie' : 'Najbližšie varenie'}</small><b>${d === t ? 'Dnes, ' : d === P.addDays(t, 1) ? 'Zajtra, ' : ''}${dayText(d)}</b></div>${go(at + 1, '›', 'Ďalšie varenie')}</div>
-    <ul>${l.map(b => `<li><button data-act="open" data-id="${b.id}"><span>${P.slotOf(b.slot).name}</span><b>${esc(recBy.get(b.r).name)}</b><em>${b.days > 1 ? `na ${b.days} ${dni(b.days)}` : ''}</em></button></li>`).join('')}</ul>${before ? `<p class="hint">Na skoršie varenie ešte ${before === 1 ? 'treba kúpiť 1 vec, tu nie je' : before < 5 ? `treba kúpiť ${before} veci, tu nie sú` : `treba kúpiť ${before} vecí, tu nie sú`}.</p>` : ''}</div>`;
+    <ul>${l.map(b => b.slot === P.BAKE ? `<li><button data-act="bread" data-n="${b.n}"><span>Pečenie</span><b>${BREAD.name}</b><em>${loaves(b.n)}</em></button></li>` : `<li><button data-act="open" data-id="${b.id}"><span>${P.slotOf(b.slot).name}</span><b>${esc(recBy.get(b.r).name)}</b><em>${b.days > 1 ? `na ${b.days} ${dni(b.days)}` : ''}</em></button></li>`).join('')}</ul>${before ? `<p class="hint">Na skoršie varenie ešte ${before === 1 ? 'treba kúpiť 1 vec, tu nie je' : before < 5 ? `treba kúpiť ${before} veci, tu nie sú` : `treba kúpiť ${before} vecí, tu nie sú`}.</p>` : ''}</div>`;
 }
 /* ---------- prices ---------- */
 let priced = []; // foods in the shopping list
@@ -703,7 +746,8 @@ function renderRecipes() {
   const k = $('input[name=rk]:checked').value, q = P.norm($('#rq').value.trim());
   const l = recs.filter(r => q ? P.norm(r.name).includes(q) || r.ing.some(([id]) => P.norm(FOODS.get(id).name).includes(q)) : k === 'S' ? r.soup : [...k].some(s => r.slots.includes(s)))
     .sort((a, b) => !!b.own - !!a.own || a.name.localeCompare(b.name, 'sk'));
-  $('#rlist').innerHTML = l.length ? `<ul class="rows">${l.map(r => `<li><button class="row" data-act="rec" data-r="${r.id}">${thumb(r)}<span class="t">${esc(r.name)}<small>${[r.own ? 'váš recept' : '', minutes(r), keeps(r), banned().includes(r.id) ? 'nenavrhuje sa' : ''].filter(Boolean).join(', ')}</small></span></button></li>`).join('')}</ul>` : '<p class="mute" style="padding:18px 0">Taký recept tu nie je. Môžeš si ho pridať ako vlastný.</p>';
+  const br = !q || P.norm(`${BREAD.name} ${BREAD.source.name}`).includes(q) ? `<ul class="rows"><li><button class="row" data-act="bread" data-n="1">${thumb(BREAD)}<span class="t">${BREAD.name}<small>pečie sa doma ku všetkým jedlám s chlebom</small></span></button></li></ul>` : '';
+  $('#rlist').innerHTML = (k === 'R' || q ? br : '') + (l.length ? `<ul class="rows">${l.map(r => `<li><button class="row" data-act="rec" data-r="${r.id}">${thumb(r)}<span class="t">${esc(r.name)}<small>${[r.own ? 'váš recept' : '', minutes(r), keeps(r), banned().includes(r.id) ? 'nenavrhuje sa' : ''].filter(Boolean).join(', ')}</small></span></button></li>`).join('')}</ul>` : br && q ? '' : '<p class="mute" style="padding:18px 0">Taký recept tu nie je. Môžeš si ho pridať ako vlastný.</p>');
 }
 $('#rq').addEventListener('input', renderRecipes);
 
@@ -779,7 +823,7 @@ $('#xadd').addEventListener('submit', e => {
     if (ids.length) add.push(...ids); else bad.push(w);
   }
   if (add.length) { saveSet({ exclude: [...new Set([...exclude(), ...add])] }); $('#xtext').value = bad.join(', '); }
-  const hit = S.plan.filter(b => !b.cooked && b.start >= today() && recBy.has(b.r) && recBy.get(b.r).ing.some(([id]) => add.includes(id))).length;
+  const hit = S.plan.filter(b => !b.cooked && b.start >= today() && recBy.has(b.r) && P.hasFood(recBy.get(b.r), add)).length;
   toast(bad.length ? `Nepoznám: ${bad.join(', ')}` : hit ? 'Uložené. V pláne to ešte je, navrhni nový jedálniček.' : 'Uložené');
 });
 function renderSettings() {
@@ -951,6 +995,8 @@ const ACTS = {
   zmore: () => { zmore = true; renderStock(); },
   zed: el => openStock(el.dataset.id),
   buy: el => buy(el.dataset.id), back: el => unbuy(el.dataset.id),
+  bread: el => { bn = Math.min(2, +el.dataset.n || 1); renderBread(); if (!$('#bdlg').open) $('#bdlg').showModal(); $('#bdlg').scrollTop = 0; },
+  baked: el => baked(+el.dataset.n || 1),
   nday: el => { nday = el.dataset.day; renderShop(); },
   xbuy: el => { const x = { ...S.cart.get(el.dataset.id), done: true }; S.cart.set(el.dataset.id, x); put(`${C.cart}/${el.dataset.id}`, x); render(); },
   xback: el => { const x = { ...S.cart.get(el.dataset.id), done: false }; S.cart.set(el.dataset.id, x); put(`${C.cart}/${el.dataset.id}`, x); render(); },
@@ -978,7 +1024,7 @@ for (const el of $$('input[name=rk]')) el.onchange = () => { $('#rq').value = ''
 /* ---------- screens ---------- */
 const VIEWS = { dnes: renderDay, plan: renderPlan, zasoby: renderStock, nakup: renderShop, recepty: renderRecipes, nastavenia: renderSettings };
 const view = () => { const v = location.hash.slice(1); return VIEWS[v] ? v : 'dnes'; };
-function render() { if (!me) return; VIEWS[view()](); if ($('#rdlg').open) { const y = $('#rdlg').scrollTop; renderRecipe(); $('#rdlg').scrollTop = y; } if ($('#ndlg').open) { if (isSet()) renderNutr(); else $('#ndlg').close(); } }
+function render() { if (!me) return; VIEWS[view()](); if ($('#bdlg').open && bn) { const y = $('#bdlg').scrollTop; renderBread(); $('#bdlg').scrollTop = y; } if ($('#rdlg').open) { const y = $('#rdlg').scrollTop; renderRecipe(); $('#rdlg').scrollTop = y; } if ($('#ndlg').open) { if (isSet()) renderNutr(); else $('#ndlg').close(); } }
 function route() {
   const v = view(); if (v !== 'plan') mv = { on: false, pick: '' };
   for (const k of Object.keys(VIEWS)) $('#v-' + k).hidden = k !== v;

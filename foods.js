@@ -1,5 +1,6 @@
 import { SHOP } from './kaufland.js';
 import { MORE } from './nutrients.js';
+import { BREAD } from './bread.js';
 
 // Foods the app knows; what exactly to buy and in which pack is in kaufland.js, and where a label is known, the values here are from it. One per line:
 // id | name | department | kcal protein carbs fat (per 100 g raw, carbs without fibre like on a label) | weight after cooking ÷ raw | piece: unit grams | word stems it is recognised by
@@ -66,7 +67,7 @@ bryndza|Bryndza|mli|270 17 2 21.5|1||bryndz
 cerstvysyr|Smotanový syr (typ Lučina)|mli|250 6 4 23|1||cerstv syr, smotanov syr, lucin, philadelph, zerve
 maslo|Maslo|mli|742 0.5 0.6 82|1||masl
 tofu|Tofu|mli|137 15 0.7 8|.9||tofu
-chlieb|Chlieb celozrnný|pec|256 8.1 43 4.4|1|krajec 25|chlieb, chleb
+chlieb|Domáci toastový chlieb|pec|0 0 0 0|1|krajec 25|chlieb, chleb, =toast, =toasty, =sendvic, =sendvice
 rozok|Rožky|pec|280 9 54 3|1|ks 45|=rozok, =rozky, =rozkov, zeml, baget
 tortilla|Tortilly|pec|283 9.5 40 7.2|1|ks 60|tortil, wrap
 knacke|Knäckebrot|pec|350 13 58 7.3|1|ks 12|knack, chrumkav chlieb
@@ -80,6 +81,7 @@ krupy|Jačmenné krúpy|trv|340 9 73 1.3|2.8||=krupy, =krup, krupk, jacmenn krup
 pseno|Pšeno|trv|360 11 71 3.5|2.8||=pseno, =psena
 polenta|Polenta (kukuričná krupica)|trv|350 8 76 1.5|4||polent, kukuricn krupic
 krupica|Detská krupica|trv|350 11 72 1.2|1||krupic, detsk krupic
+drozdie|Čerstvé droždie|mli|105 8.4 10 1.9|1||drozdi, kvasnic
 vlocky|Ovsené vločky|trv|370 13.5 59 7|1||vlock, ovsen vlock
 muka|Hladká múka|trv|358 11 74 1.3|1||=muka, =muky, =muku, hladk muk, psenicn muk, spaldov muk
 struhanka|Strúhanka|trv|370 12 72 4|1||struhank
@@ -123,11 +125,17 @@ export const FOODS = new Map(TABLE.trim().split('\n').map(line => {
     stems: stems.split(',').map(s => s.trim().split(' ')),
   }];
 }));
+// 100 g of the bread baked at home hold what was put into it.
+{
+  const o = FOODS.get(BREAD.food), sum = k => BREAD.ing.reduce((a, [id, g]) => a + FOODS.get(id)[k] * g, 0) / BREAD.yield;
+  for (const k of ['kcal', 'p', 'c', 'f', ...Object.keys(MORE.get('muka'))]) o[k] = +sum(k).toFixed(k === 'kcal' ? 0 : 2);
+  o.salt = +(o.salt + BREAD.salt * 100 / BREAD.yield).toFixed(2);
+}
 
 // Seasoning is always taken as being at home: it has no amount and no calories.
 export const SPICES = `sol, soli, soľou, korenie, korenia, rasc, majoran, kurkum, kari, kary, skoric, oregan, bazalk, tymian, rozmarin,
   mlet paprik, sladk paprik, udena paprik, paprik mlet, chilli, cili, muskat, bobkov, vanilk, zazvor, petrzlenov vnat, petrzlen vnat, petrzlen, pazitk, kopor, koriander,
-  horcic, ocot, octu, sojov omack, bujon, vyvar, prask do peciv, prasok do peciv, kyprici, sod, drozdi, bylin`
+  horcic, ocot, octu, sojov omack, bujon, vyvar, prask do peciv, prasok do peciv, kyprici, sod, bylin`
   .split(',').map(s => s.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(' ')).filter(s => s[0]);
 
 // Shown as quick buttons in Zásoby.

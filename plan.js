@@ -4,6 +4,7 @@ import { FOODS, SPICES } from './foods.js';
 import { isSoup } from './recipes.js';
 import { SIZES, cookedG, fit, pack } from './boxes.js';
 import { ROWS } from './nutrients.js';
+import { BREAD, dough } from './bread.js';
 
 export const SLOTS = [
   { id: 'R', name: 'Raňajky', share: 0.25 },
@@ -268,12 +269,35 @@ function restOf(batches, byId, people, stock, zero) {
     },
   };
 }
-// What stays open after meals that are still to be cooked, and which of them take it.
+/* ---------- bread baked at home ---------- */
+// When to bake so that there is bread for the meals still to be cooked from day `from` on: the day before the meal that would run short (or at once), for three days of meals together.
+// A few slices missing are not worth another baking. They look like batches of the plan, but are never saved in it:
+// { id, slot: BAKE, start, days: 1, r, n: how many doughs, for: [the meals it is baked for] }
+export const BAKE = 'P';
+export function bakings({ batches, recipes, people, stock = new Map(), from }) {
+  const s = stock.get(BREAD.food), byId = new Map(recipes.map(r => [r.id, r])), crumb = BREAD.yield * CRUMB, out = []; if (s && s.g === null) return out;
+  const uses = batches.filter(b => !b.cooked && b.start >= from && byId.has(b.r) && byId.get(b.r).ing.some(([id]) => id === BREAD.food)).sort(order)
+    .map(b => [b, scale(byId.get(b.r), b.slot, b.days, people, b.start).ing.find(([id]) => id === BREAD.food)[1]]);
+  let have = s ? s.g : 0;
+  uses.forEach(([b, g], i) => {
+    if (g - have > crumb) {
+      const until = addDays(b.start, 2), all = uses.slice(i).filter(([x]) => x.start <= until).reduce((a, x) => a + x[1], 0), before = addDays(b.start, -1), start = before < from ? from : before;
+      const n = Math.max(1, Math.ceil((all - have) / BREAD.yield - CRUMB)); have += n * BREAD.yield;
+      out.push({ id: batchId(start, BAKE), slot: BAKE, start, days: 1, r: BREAD.id, n, for: [] });
+    }
+    have = Math.max(0, have - g); if (out.length) out[out.length - 1].for.push(b);
+  });
+  return out;
+}
+// What a batch of the plan or a baking takes from the kitchen.
+const takes = (b, byId, people) => b.slot === BAKE ? dough(b.n) : scale(byId.get(b.r), b.slot, b.days, people, b.start).ing;
+
+// What stays open after meals that are still to be cooked, and which of them take it. bake: the bakings among them.
 // { left: batch id → [{ id, g, next: batch which takes it or null, until: the last day it keeps }], take: batch id → [{ id, g, from: batch which opened it }] }
-export function leftovers({ batches, recipes, people, stock = new Map() }) {
-  const byId = new Map(recipes.map(r => [r.id, r])), list = batches.filter(b => !b.cooked && byId.has(b.r)).sort(order), use = new Map(), left = new Map(), take = new Map();
+export function leftovers({ batches, recipes, people, stock = new Map(), bake = [] }) {
+  const byId = new Map(recipes.map(r => [r.id, r])), list = [...batches.filter(b => !b.cooked && byId.has(b.r)), ...bake].sort(order), use = new Map(), left = new Map(), take = new Map();
   const note = (m, b, x) => { if (!m.has(b.id)) m.set(b.id, []); m.get(b.id).push(x); };
-  for (const b of list) for (const [id, g] of scale(byId.get(b.r), b.slot, b.days, people, b.start).ing) {
+  for (const b of list) for (const [id, g] of takes(b, byId, people)) {
     const s = stock.get(id); if (!FOODS.get(id).open || (s && s.g === null)) continue;
     if (!use.has(id)) use.set(id, []); use.get(id).push([b, g]);
   }
@@ -316,12 +340,13 @@ export function averageOf(list, from, to) {
   return all ? { sat: sat / all, ca: ca / all, days: all } : { sat: 0, ca: 0, days: 0 };
 }
 // Cost of a whole plan: a little under the limit is the aim, so that changing a meal by hand does not break it.
-const averageCost = a => Math.max(0, a.sat - SAT + 0.8) * 100 + Math.max(0, CALCIUM - a.ca) * 12;
+const AIM = SAT - 0.3;
+const averageCost = a => Math.max(0, a.sat - AIM + 0.8) * 100 + Math.max(0, CALCIUM - a.ca) * 12;
 // Running account while meals are being chosen: how much is over the limits so far, and after one more cooking. A rich meal costs something only
 // when lighter ones have not made room for it, otherwise some recipes would never come up.
-const account = a => ({ sat: (a.sat - SAT) * a.days, ca: (CALCIUM - a.ca) * a.days });
-const added = (acc, rec, slot, days) => { const q = richness(rec), e = slotOf(slot).share * days; return { sat: acc.sat + e * (q.sat - SAT), ca: acc.ca + e * (CALCIUM - q.ca) }; };
-const overCost = acc => Math.max(0, acc.sat) * 3 + Math.max(0, acc.ca) * 0.2;
+const account = a => ({ sat: (a.sat - AIM) * a.days, ca: (CALCIUM - a.ca) * a.days });
+const added = (acc, rec, slot, days) => { const q = richness(rec), e = slotOf(slot).share * days; return { sat: acc.sat + e * (q.sat - AIM), ca: acc.ca + e * (CALCIUM - q.ca) }; };
+const overCost = acc => Math.max(0, acc.sat) * 4 + Math.max(0, acc.ca) * 0.2;
 
 // What is around a place of the plan (history and plan), with the days between; the same for every recipe tried there.
 const around = (placed, start, days) => placed.filter(x => x.rec).map(x => ({ ...x, gap: gapDays(x.b, start, days) }));
@@ -394,7 +419,9 @@ function soupPlaces(gaps, kept, from, to, rnd) {
   return { at, c };
 }
 
-export const allowed = (rec, exclude, banned) => !banned.includes(rec.id) && !rec.ing.some(([id]) => exclude.includes(id));
+// Whether one of these foods is in the recipe, also inside the bread baked for it.
+export const hasFood = (rec, ids) => rec.ing.some(([id]) => ids.includes(id) || (id === BREAD.food && BREAD.ing.some(([x]) => ids.includes(x))));
+export const allowed = (rec, exclude, banned) => !banned.includes(rec.id) && !hasFood(rec, exclude);
 
 // Fills the days from..to (both included). Cooked meals and those started before `from` stay, the rest is planned anew.
 // Returns { set: [batches], del: [ids] }.
@@ -489,7 +516,7 @@ export function surprise(list, seen = new Set(), rnd = Math.random) {
 // The fast ones from the list of others(): what needs the least time and shopping goes first, sweet meals later.
 export const QUICK = 30;
 export const quick = list => list.filter(x => x.rec.total <= QUICK)
-  .map(x => ({ ...x, c: x.c + x.rec.total * 2 + x.cover.missing.length * 5 + (x.rec.main === 'sladke' ? 30 : 0) }))
+  .map(x => ({ ...x, c: x.c + x.rec.total * 2.5 + x.cover.missing.length * 5 + (x.rec.main === 'sladke' ? 30 : 0) }))
   .sort((x, y) => x.c - y.c).reduce(mix, []).sort(byCost);
 
 // What can be cooked from the food at home, for 2 days if it keeps: the least shopping first.
@@ -502,14 +529,14 @@ export function fromStock({ recipes, people, stock, exclude = [], banned = [] })
 }
 
 /* ---------- shopping ---------- */
-// Everything needed for the meals that are still to be cooked from day `from` on (to `to`), less what is at home.
-export function shopping({ batches, recipes, people, stock, from, to }) {
+// Everything needed for the meals that are still to be cooked from day `from` on (to `to`), less what is at home. Instead of bread it is what the bread is baked from.
+export function shopping({ batches, recipes, people, stock, from, to, bake = bakings({ batches, recipes, people, stock, from }) }) {
   const byId = new Map(recipes.map(r => [r.id, r])), need = new Map(), spice = new Set(), use = new Map(), when = new Map();
-  for (const b of [...batches].sort(order)) {
-    const rec = byId.get(b.r);
+  for (const b of [...batches, ...bake].sort(order)) {
+    const rec = b.slot === BAKE ? BREAD : byId.get(b.r);
     if (!rec || b.cooked || b.start < from || (to && b.start > to)) continue;
-    for (const [id, g] of scale(rec, b.slot, b.days, people, b.start).ing) {
-      if (id === 'voda') continue;
+    for (const [id, g] of takes(b, byId, people)) {
+      if (id === 'voda' || (id === BREAD.food && !(stock.has(id) && stock.get(id).g === null))) continue;
       need.set(id, (need.get(id) || 0) + g);
       if (!when.has(id)) when.set(id, []); when.get(id).push([diffDays(from, b.start), g]);
       if (!use.has(id)) use.set(id, []); if (!use.get(id).includes(rec.name)) use.get(id).push(rec.name);
@@ -527,15 +554,16 @@ export function shopping({ batches, recipes, people, stock, from, to }) {
   }
   return { buy, assumed, spice: [...spice].sort((a, b) => a.localeCompare(b, 'sk')) };
 }
-// Days on which something is still to be cooked, from day `from` on: [[day, [batches]]].
-export function cookDays({ batches, recipes, from }) {
+// Days on which something is still to be cooked or baked, from day `from` on: [[day, [batches]]].
+export function cookDays({ batches, recipes, from, bake = [] }) {
   const ids = new Set(recipes.map(r => r.id)), m = new Map();
-  for (const b of batches.filter(b => !b.cooked && b.start >= from && ids.has(b.r)).sort(order)) m.set(b.start, [...(m.get(b.start) || []), b]);
+  for (const b of [...batches.filter(b => !b.cooked && b.start >= from && ids.has(b.r)), ...bake].sort(order)) m.set(b.start, [...(m.get(b.start) || []), b]);
   return [...m];
 }
 // Only what the cooking on one day needs. What is at home is first kept for the cookings before it, and what they still have to buy is taken as bought;
 // before: how many things that is.
 export function shoppingOn(day, q) {
+  q = { ...q, bake: q.bake || bakings(q) }; // once, from what is really at home
   const earlier = shopping({ ...q, to: addDays(day, -1) }).buy, had = new Map(earlier.map(x => [x.id, x.g])), { assumed, spice, buy } = shopping({ ...q, from: day, to: day, stock: new Map([...q.stock].map(([id, s]) => [id, s.g === null ? s : { ...s, g: 0 }])) });
   const use = new Map(buy.map(x => [x.id, x.use]));
   const all = shopping({ ...q, to: day }).buy.map(x => ({ ...x, g: x.g - (had.get(x.id) || 0) })).filter(x => x.g > 0.5 && use.has(x.id));

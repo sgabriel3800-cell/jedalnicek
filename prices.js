@@ -1,4 +1,5 @@
 import { FOODS } from './foods.js';
+import { BREAD } from './bread.js';
 
 // Usual prices in Kaufland Slovensko in euro, without a discount. One per line: food id | price | for what: kg, ks (one piece as in foods.js), bal (one pack as in kaufland.js)
 // No mark = the price or the price before a discount from a Slovak Kaufland offer or leaflet, for the same food and a similar pack (2026 and the first week of 2027).
@@ -66,7 +67,6 @@ bryndza|~2.19|bal
 cerstvysyr|~1.89|bal
 maslo|1.49|bal
 tofu|~1.79|bal
-chlieb|~1.29|bal
 rozok|~0.12|ks
 tortilla|~1.79|bal
 knacke|1.45|bal
@@ -81,6 +81,7 @@ pseno|~1.49|bal
 polenta|~1.19|bal
 krupica|~0.89|bal
 vlocky|~0.99|bal
+drozdie|~0.35|bal
 muka|~0.79|bal
 struhanka|~0.99|bal
 cervenasosovica|~1.49|bal
@@ -115,8 +116,11 @@ export function priceOf(id, own = {}) {
   return own[id] > 0 ? { ...p, v: own[id], est: false, own: true } : { ...p, own: false };
 }
 const grams = (id, unit) => unit === 'kg' ? 1000 : unit === 'ks' ? FOODS.get(id).piece : FOODS.get(id).pack;
-// What g grams cost: { v: euro, est: whether it is an estimate }
-export function cost(id, g, own) { const p = priceOf(id, own); return p ? { v: p.v * g / grams(id, p.unit), est: p.est } : { v: 0, est: false }; }
+// What g grams cost: { v: euro, est: whether it is an estimate }. Bread baked at home costs what goes into it.
+export function cost(id, g, own) {
+  if (id === BREAD.food) { const t = total(BREAD.ing, own); return { v: t.v * g / BREAD.yield, est: t.est > 0 }; }
+  const p = priceOf(id, own); return p ? { v: p.v * g / grams(id, p.unit), est: p.est } : { v: 0, est: false };
+}
 // What a list [[food id, grams]] costs together.
 export function total(list, own) { return list.reduce((a, [id, g]) => { const c = cost(id, g, own); return { v: a.v + c.v, est: a.est + (c.est ? 1 : 0) }; }, { v: 0, est: 0 }); }
 // Reads "1,29", "1.29 €" or "2": euro, 0 when the field is empty, null when it makes no sense.

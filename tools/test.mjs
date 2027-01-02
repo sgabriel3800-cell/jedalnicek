@@ -12,6 +12,7 @@ import { PRICES, cost, readEuro, total } from '../prices.js';
 import * as P from '../plan.js';
 import { MORE, ROWS, daily } from '../nutrients.js';
 import { photoIds, photoOf } from '../photos.js';
+import { BREAD, dough } from '../bread.js';
 import { readFileSync, readdirSync } from 'node:fs';
 import { access, dayMap, news, readKey, send, tryKey } from '../push.js';
 
@@ -28,13 +29,13 @@ const gen = (o = {}) => P.plan({ from, to, batches: [], recipes: RECIPES, people
 
 test('foods: calories agree with protein, carbs and fat', () => {
   for (const o of FOODS.values()) {
-    if (o.id === 'citron' || o.id === 'chia') continue; // mostly acids or fibre
+    if (['citron', 'chia', 'drozdie'].includes(o.id)) continue; // mostly acids or fibre
     assert.ok(Math.abs(4 * o.p + 4 * o.c + 9 * o.f - o.kcal) <= Math.max(12, o.kcal * 0.1), o.id);
   }
 });
 
 test('nutrition values: every food has all of them and they fit together', () => {
-  assert.deepEqual([...MORE.keys()].sort(), [...FOODS.keys()].sort());
+  assert.deepEqual([...MORE.keys(), BREAD.food].sort(), [...FOODS.keys()].sort()); // bread is counted from what it is baked from
   for (const f of FOODS.values()) {
     for (const { k } of ROWS) if (k !== 'kj') assert.ok(Number.isFinite(f[k]) && f[k] >= 0, `${f.id}: ${k} ${f[k]}`);
     assert.ok(f.sat <= f.f + 0.05, `${f.id}: saturated ${f.sat} of ${f.f} g fat`);
@@ -299,9 +300,9 @@ test('soups: cooked twice a week, never two at once', () => {
 });
 
 test('detailed steps: every recipe has them and they agree with the short ones', () => {
-  assert.deepEqual(detailIds().sort(), RECIPES.map(r => r.id).sort());
+  assert.deepEqual(detailIds().sort(), [...RECIPES, BREAD].map(r => r.id).sort());
   const nums = (s, re) => new Set([...s.matchAll(re)].flatMap(m => [m[1], m[2]]).filter(Boolean).map(Number)), words = new Set();
-  for (const rec of RECIPES) {
+  for (const rec of [...RECIPES, BREAD]) {
     const share = new Map(), d = detail(rec, { text: (id, n) => { share.set(id, (share.get(id) || 0) + n); return 'X'; }, water: () => 'V' });
     for (const [id] of rec.ing) assert.ok(share.has(id), `${rec.id}: ${id} is not in the steps`);
     for (const [id, n] of share) assert.ok(n > 0.45 && n < 1.01, `${rec.id}: ${id} ${n}`);
@@ -317,9 +318,9 @@ test('detailed steps: every recipe has them and they agree with the short ones',
 });
 
 test('appliances: every recipe says the exact level, shelf and power', () => {
-  const ids = new Set(RECIPES.map(r => r.id)), plain = rec => detail(rec, { text: () => 'X', water: () => 'V' });
+  const ids = new Set([...RECIPES, BREAD].map(r => r.id)), plain = rec => detail(rec, { text: () => 'X', water: () => 'V' });
   for (const id of A.OVEN.keys()) assert.ok(ids.has(id), id);
-  for (const rec of RECIPES) {
+  for (const rec of [...RECIPES, BREAD]) {
     const d = plain(rec), long = d.steps.map(s => s[1]).join('\n'), all = [long, d.wrong, ...rec.steps, ...d.words.map(w => w[1])].join('\n'), o = A.OVEN.get(rec.id);
     assert.ok(!/\bohň|\bohni|oheň/.test(all), `${rec.id}: heat without a number`);
     for (const [, n] of all.matchAll(/stup(?:ni|eň|ňa) (\d+)/g)) assert.ok(n >= 1 && n <= 14, `${rec.id}: ${n}`);
@@ -381,6 +382,44 @@ test('portions: eggs and sausages in pieces, words, shaping', () => {
   const r = byId.get('gulky-rajcina'), d = ctx => detail(r, { text: () => 'x', water: () => 'x', ctx }).steps.find(s => s[0] === 'Guľky')[1];
   assert.match(d({ pieces: { n: '36', each: '32 g' } }), /Spolu ich má byť 36, na jeden kus daj asi 32 g zmesi\.$/); assert.doesNotMatch(d({}), /\{|Spolu/);
   for (const x of RECIPES) if (serveOf(x).parts.some(p => p.forms)) assert.ok(detail(x, { text: () => 'x', water: () => 'x', ctx: { pieces: { n: '§7§', each: '30 g' } } }).steps.some(s => s[1].includes('§7§')), x.id);
+});
+
+test('bread: its values and price are those of the dough', () => {
+  const o = FOODS.get(BREAD.food), t = P.values(dough(1)), near = (a, b, m) => assert.ok(Math.abs(a - b) <= Math.max(0.05, Math.abs(b) * 0.01), `${m}: ${a} ${b}`);
+  for (const { k } of ROWS) if (k !== 'kj') near(o[k] * BREAD.yield / 100, t[k] + (k === 'salt' ? BREAD.salt : 0), k);
+  assert.ok(o.kcal > 250 && o.kcal < 340); assert.ok(!PRICES.has(BREAD.food)); near(cost(BREAD.food, BREAD.yield).v, total(dough(1)).v, 'price'); near(cost(BREAD.food, 350, { maslo: 3 }).v, total(dough(1), { maslo: 3 }).v / 2, 'own price');
+  const raw = dough(1).reduce((a, [id, g]) => a + (id === 'vajcia' ? 0 : g), BREAD.salt); assert.equal(raw, 786); assert.ok(BREAD.yield / raw > 0.85 && BREAD.yield / raw < 0.92);
+  assert.deepEqual(dough(2).filter(([id]) => id === 'vajcia' || id === 'muka'), [['muka', 900], ['vajcia', 55]]); assert.equal(dough(3).at(-1)[1], 110);
+  for (const s of ['toast 500 g', 'domáci chlieb 500 g', 'sendvič 500 g']) assert.deepEqual(P.parseFoods(s).foods, [['chlieb', 500]], s); assert.deepEqual(P.parseFoods('droždie').foods, [['drozdie', null]]);
+  // Who leaves out milk does not get this bread either.
+  assert.equal(P.allowed(byId.get('hummus-chlieb'), ['mlieko'], []), false); assert.equal(P.allowed(byId.get('hummus-chlieb'), ['ryza'], []), true);
+});
+
+test('bread: baked the day before it is needed, its ingredients are in the shopping instead of it', () => {
+  const b = (slot, d, r, days, x = {}) => ({ id: P.batchId(`2027-01-${d}`, slot), slot, start: `2027-01-${d}`, days, r, cooked: false, ...x }), day = '2027-01-04';
+  const need = x => P.scale(byId.get(x.r), x.slot, x.days, people, x.start).ing.find(([id]) => id === 'chlieb')[1], st = g => new Map([['chlieb', { g }]]);
+  const A = b('R', '06', 'hummus-chlieb', 3), B = b('V', '07', 'leco', 2), C = b('R', '12', 'tvarohova-natierka', 2), N = b('O', '05', 'kari-cicer', 3), q = { batches: [C, N, B, A], recipes: RECIPES, people, stock: new Map(), from: day };
+  let k = P.bakings(q); assert.deepEqual(k.map(x => x.start), ['2027-01-05', '2027-01-11']); assert.equal(k[0].n, Math.ceil((need(A) + need(B)) / 700 - 0.1)); assert.deepEqual(k[0].for, [A, B]); assert.deepEqual(k[1].for, [C]);
+  assert.equal(P.bakings({ ...q, from: A.start })[0].start, A.start); // too late for the day before
+  assert.deepEqual(P.bakings({ ...q, stock: st(need(A) + need(B)) }).map(x => x.start), ['2027-01-11']); assert.deepEqual(P.bakings({ ...q, stock: st(9000) }), []); assert.deepEqual(P.bakings({ ...q, stock: st(null) }), []);
+  assert.deepEqual(P.bakings({ ...q, batches: [{ ...A, cooked: true }, N] }), []); assert.deepEqual(P.bakings({ ...q, batches: [A], stock: st(need(A) - 60) }), []); // two slices
+  const g = (l, id) => (l.buy.find(x => x.id === id) || { need: 0 }).need, all = P.shopping(q), n = k[0].n + k[1].n;
+  assert.ok(!all.buy.some(x => x.id === 'chlieb')); assert.equal(g(all, 'muka'), 450 * n); assert.equal(g(all, 'drozdie'), 20 * n); assert.ok(all.buy.find(x => x.id === 'muka').use.includes(BREAD.name)); assert.ok(all.spice.includes('soľ'));
+  assert.equal(g(P.shopping({ ...q, to: '2027-01-04' }), 'muka'), 0); assert.equal(g(P.shopping({ ...q, to: '2027-01-05' }), 'muka'), 450 * k[0].n);
+  assert.deepEqual(P.shopping({ ...q, stock: st(null) }).assumed, ['chlieb']); assert.equal(g(P.shopping({ ...q, stock: st(null) }), 'muka'), 0);
+  // The day of baking is one to shop for, and it does not take the flour of the next one.
+  const cd = P.cookDays({ ...q, bake: k }); assert.deepEqual(cd.map(x => x[0]), ['2027-01-05', '2027-01-06', '2027-01-07', '2027-01-11', '2027-01-12']); assert.equal(cd[0][1][0].slot, P.BAKE);
+  assert.ok(P.shoppingOn('2027-01-05', q).buy.some(x => x.id === 'drozdie')); assert.ok(!P.shoppingOn('2027-01-06', q).buy.some(x => x.id === 'drozdie'));
+  // Yeast: a cube is for two doughs, the other half is kept for the next baking within a week.
+  const one = { ...q, batches: [b('R', '06', 'tvarohova-natierka', 1), b('R', '10', 'tvarohova-natierka', 1, { days: 2 })] }, two = P.bakings({ ...one, stock: st(0) });
+  if (two.length === 2 && two.every(x => x.n === 1)) { const l = P.leftovers({ ...one, bake: two }); assert.ok(l.left.get(two[0].id).some(x => x.id === 'drozdie' && x.next === two[1])); }
+  // For whole made weeks there is always bread, baked on two to four days, and nothing is baked for nobody.
+  for (let s = 1; s <= 4; s++) {
+    const { set } = P.plan({ from: day, to: '2027-01-10', batches: [], recipes: RECIPES, people, rnd: seeded(s), tries: 8 }), l = P.bakings({ batches: set, recipes: RECIPES, people, from: day }); let have = 0, ate = 0;
+    const ev = [...l.map(x => [x.start, 0, x.n * 700]), ...set.filter(x => byId.get(x.r).ing.some(([id]) => id === 'chlieb')).map(x => [x.start, 1, -need(x)])].sort((x, y) => x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : x[1] - y[1]);
+    for (const [d, , v] of ev) { assert.ok(have + v > -71, `${s} ${d}: ${have} ${v}`); have = Math.max(0, have + v); if (v < 0) ate -= v; } assert.ok(have < 700 && l.length <= 4, `${s}: ${have} ${l.length}`); assert.ok(l.every(x => x.for.length && x.n <= 3));
+    assert.equal(new Set(l.map(x => x.start)).size, l.length);
+  }
 });
 
 test('moving meals: two trade places, days fit what keeps, nothing is lost', () => {
@@ -551,7 +590,7 @@ test('opened packs: the plan uses up what it opens', () => {
 
 test('prices: every food has one, packs and pieces add up, a corrected price counts', () => {
   for (const o of FOODS.values()) {
-    if (o.id === 'voda') continue; const p = PRICES.get(o.id); assert.ok(p && p.v > 0, o.id);
+    if (o.id === 'voda' || o.id === BREAD.food) continue; const p = PRICES.get(o.id); assert.ok(p && p.v > 0, o.id);
     assert.ok(p.unit === 'kg' || (p.unit === 'ks' ? o.piece : p.unit === 'bal' && o.pack) > 0, `${o.id} ${p.unit}`);
     const kg = cost(o.id, 1000).v; assert.ok(kg > 0.5 && kg < 35, `${o.id}: ${kg.toFixed(2)} € / kg`);
   }
@@ -640,7 +679,7 @@ test('notices: the service worker always shows something and opens the plan', as
 });
 
 test('photos: every recipe has its own, with an author and both sizes', () => {
-  assert.deepEqual(photoIds().sort(), RECIPES.map(r => r.id).sort());
+  assert.deepEqual(photoIds().sort(), [...RECIPES, BREAD].map(r => r.id).sort());
   const names = dir => readdirSync(new URL(`../photos/${dir}`, import.meta.url)).filter(f => f.endsWith('.webp')).sort(), used = photoIds().map(id => photoOf(id).big.split('/').pop()).sort();
   assert.equal(new Set(used).size, used.length, 'no photo is used twice');
   assert.deepEqual(names(''), used); assert.deepEqual(names('s/'), used);

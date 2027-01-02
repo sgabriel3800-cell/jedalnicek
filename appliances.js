@@ -40,6 +40,7 @@ cuketove-muffiny|190|3|22 až 25
 bulgur-salat|210|3|30
 rezen-rura|210|3|20
 rybie-prsty|210|3|15
+domaci-chlieb|180|2|30 až 35
 bananovy-chlieb|175|2|45
 cviklova-babovka|175|2|40
 granola|160|3|20 až 25

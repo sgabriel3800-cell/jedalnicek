@@ -40,7 +40,6 @@ bryndza|Bryndza 48 %|K-Classic|125|5
 cerstvysyr|Smotanový syr|Philadelphia|125|7
 maslo|Maslo 82 %|K-Classic|250
 tofu|Biele tofu|K-Plant Based|180|3
-chlieb|Celozrnný toastový chlieb|K-Classic|500
 tortilla|Celozrnné tortilly|K-Classic|370|7
 knacke|Sezamový knäckebrot|K-Classic|250
 gnocchi|Zemiakové gnocchi|K-Classic|600|5
@@ -54,6 +53,7 @@ pseno|Pšeno||500
 polenta|Kukuričná krupica (polenta)||500
 krupica|Detská krupica|Z lásky k tradícii|500
 vlocky|Ovsené vločky|K-Classic|500
+drozdie|Čerstvé droždie||42|7
 muka|Hladká pšeničná múka|K-Classic|1000
 struhanka|Strúhanka|Z lásky k tradícii|500
 cervenasosovica|Červená šošovica|Marianna|250
