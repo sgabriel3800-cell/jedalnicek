@@ -13,7 +13,7 @@ import * as P from './plan.js';
 import { access, dayMap, news, readKey, send, tryKey } from './push.js';
 
 // Shown in Nastavenia; keep equal to the number in sw.js VERSION.
-const BUILD = 26;
+const BUILD = 27;
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -747,7 +747,7 @@ function renderRecipes() {
   const l = recs.filter(r => q ? P.norm(r.name).includes(q) || r.ing.some(([id]) => P.norm(FOODS.get(id).name).includes(q)) : k === 'S' ? r.soup : [...k].some(s => r.slots.includes(s)))
     .sort((a, b) => !!b.own - !!a.own || a.name.localeCompare(b.name, 'sk'));
   const br = !q || P.norm(`${BREAD.name} ${BREAD.source.name}`).includes(q) ? `<ul class="rows"><li><button class="row" data-act="bread" data-n="1">${thumb(BREAD)}<span class="t">${BREAD.name}<small>pečie sa doma ku všetkým jedlám s chlebom</small></span></button></li></ul>` : '';
-  $('#rlist').innerHTML = (k === 'R' || q ? br : '') + (l.length ? `<ul class="rows">${l.map(r => `<li><button class="row" data-act="rec" data-r="${r.id}">${thumb(r)}<span class="t">${esc(r.name)}<small>${[r.own ? 'váš recept' : '', minutes(r), keeps(r), banned().includes(r.id) ? 'nenavrhuje sa' : ''].filter(Boolean).join(', ')}</small></span></button></li>`).join('')}</ul>` : br && q ? '' : '<p class="mute" style="padding:18px 0">Taký recept tu nie je. Môžeš si ho pridať ako vlastný.</p>');
+  $('#rlist').innerHTML = br + (l.length ? `<ul class="rows">${l.map(r => `<li><button class="row" data-act="rec" data-r="${r.id}">${thumb(r)}<span class="t">${esc(r.name)}<small>${[r.own ? 'váš recept' : '', minutes(r), keeps(r), banned().includes(r.id) ? 'nenavrhuje sa' : ''].filter(Boolean).join(', ')}</small></span></button></li>`).join('')}</ul>` : br && q ? '' : '<p class="mute" style="padding:18px 0">Taký recept tu nie je. Môžeš si ho pridať ako vlastný.</p>');
 }
 $('#rq').addEventListener('input', renderRecipes);
 
