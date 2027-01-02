@@ -383,6 +383,35 @@ test('portions: eggs and sausages in pieces, words, shaping', () => {
   for (const x of RECIPES) if (serveOf(x).parts.some(p => p.forms)) assert.ok(detail(x, { text: () => 'x', water: () => 'x', ctx: { pieces: { n: '§7§', each: '30 g' } } }).steps.some(s => s[1].includes('§7§')), x.id);
 });
 
+test('moving meals: two trade places, days fit what keeps, nothing is lost', () => {
+  const b = (slot, d, r, days, x = {}) => ({ id: P.batchId(`2027-01-0${d}`, slot), slot, start: `2027-01-0${d}`, days, r, cooked: false, ...x }), today = '2027-01-04';
+  const q = batches => ({ batches, recipes: RECIPES, today }), go = (l, x) => { const m = new Map(l.map(y => [y.id, y])); x.del.forEach(id => m.delete(id)); x.set.forEach(y => m.set(y.id, y)); return [...m.values()]; };
+  const line = (l, slot) => days('2027-01-04', 6).map(d => (P.batchAt(l, d, slot) || { r: '-' }).r.slice(0, 2)).join(' ');
+  const A = b('O', 4, 'gulas', 3), B = b('O', 7, 'kari-cicer', 2), C = b('V', 4, 'dal', 2), E = b('V', 6, 'fazulova', 3), l = [A, B, C, E];
+  assert.equal(line(l, 'O'), 'gu gu gu ka ka -');
+  let x = P.moveMeal(A, B, q(l)); assert.equal(x.kind, 'swap'); assert.equal(line(go(l, x), 'O'), 'ka ka ka gu gu -'); assert.equal(line(go(l, x), 'V'), line(l, 'V')); assert.deepEqual(go(l, P.moveMeal(B, A, q(l))).map(y => y.id + y.r + y.days).sort(), go(l, x).map(y => y.id + y.r + y.days).sort());
+  x = P.moveMeal(A, E, q(l)); assert.equal(line(go(l, x), 'O') + '|' + line(go(l, x), 'V'), 'fa fa fa ka ka -|da da gu gu gu -'); // lunch with dinner
+  // A dish that keeps two days does not stay for three: each keeps its days, the one between moves.
+  const F = b('O', 4, 'gulas', 3), G = b('O', 7, 'dal', 1), H = b('O', 8, 'losos-plech', 2), m = [F, G, H]; x = P.moveMeal(F, H, q(m)); assert.equal(x.kind, 'shift'); assert.equal(line(go(m, x), 'O'), 'lo lo da gu gu gu');
+  x = P.moveMeal(H, F, q([F, { ...G, cooked: true }, H])); assert.equal(x.kind, 'hole'); assert.deepEqual(x.hole, { slot: 'O', start: '2027-01-06' }); assert.equal(line(go(m, x), 'O'), 'lo lo - da gu gu');
+  // Empty places, the days that are free there.
+  x = P.moveMeal(B, { slot: 'O', start: '2027-01-09' }, q(l)); assert.equal(x.kind, 'move'); assert.equal(line(go(l, x), 'O'), 'gu gu gu - - ka'); x = P.moveMeal(E, { slot: 'O', start: '2027-01-09' }, q([...l, b('O', 9, 'x', 1, { start: '2027-01-10', id: '2027-01-10_O' })])); assert.equal(x.kind, 'short'); assert.equal(x.set[0].days, 1);
+  // What cannot be done.
+  const R = b('R', 4, 'kakaova-kasa', 2), D = b('D', 4, 'jogurt-ovocie', 2), L = b('L', 4, 'mrkvove-muffiny', 3), all = [...l, R, D, L], err = (u, v) => P.moveMeal(u, v, q(all)).err;
+  assert.equal(err(A, R), 'slot'); assert.equal(err(D, A), 'slot'); assert.equal(err(A, A), 'same'); assert.equal(err({ ...A, cooked: true }, B), 'done'); assert.equal(err(A, { ...B, cooked: true }), 'done'); assert.equal(err(A, { slot: 'O', start: '2027-01-03' }), 'past'); assert.equal(err(R, { slot: 'V', start: '2027-01-09' }), 'slot'); assert.equal(P.moveMeal(D, L, q(all)).err, undefined);
+  // Started before today and not cooked: only the days from today on are traded.
+  const Y = { ...b('O', 4, 'gulas', 3), start: '2027-01-02', id: '2027-01-02_O' }, Z = b('O', 5, 'dal', 2); x = P.moveMeal(Y, Z, q([Y, Z])); assert.deepEqual(x.set.map(y => [y.id, y.r, y.days]), [['2027-01-05_O', 'gulas', 2], ['2027-01-04_O', 'dal', 1]]); assert.deepEqual(x.del, ['2027-01-02_O']);
+  // Any two meals of a whole made plan: every recipe stays, none longer than it keeps, no day twice.
+  const { set } = P.plan({ from: '2027-01-04', to: '2027-01-10', batches: [], recipes: RECIPES, people }); let n = 0;
+  for (const u of set) for (const v of set) {
+    const y = P.moveMeal(u, v, q(set)); if (y.err) continue; n++; const after = go(set, y);
+    assert.deepEqual(after.map(w => w.r).sort(), set.map(w => w.r).sort()); for (const w of after) { assert.ok(w.days > 0 && byId.get(w.r).keep >= w.days, `${w.r} ${w.days}`); assert.equal(w.id, P.batchId(w.start, w.slot)); }
+    for (const s of P.SLOTS) for (const d of days('2027-01-04', 9)) assert.ok(after.filter(w => w.slot === s.id && w.start <= d && d < P.endOf(w)).length < 2);
+    if (y.kind !== 'hole') assert.equal(after.reduce((z, w) => z + w.days, 0), set.reduce((z, w) => z + w.days, 0));
+  }
+  assert.ok(n > 50, n);
+});
+
 test('surprise: a random meal that suits the plan, offered once until all have been', () => {
   const b = { id: '2027-01-06_O', slot: 'O', start: '2027-01-06', days: 2, r: 'gulas' }, near = { id: '2027-01-02_O', slot: 'O', start: '2027-01-02', days: 2, r: 'dal' }, old = { id: '2026-12-14_O', slot: 'O', start: '2026-12-14', days: 2, r: 'chilli' };
   const l = P.others(b, { batches: [b, near, old], recipes: RECIPES, people }), by = id => l.find(x => x.rec.id === id);

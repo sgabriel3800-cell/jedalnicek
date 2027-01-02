@@ -12,7 +12,7 @@ import * as P from './plan.js';
 import { access, dayMap, news, readKey, send, tryKey } from './push.js';
 
 // Shown in Nastavenia; keep equal to the number in sw.js VERSION.
-const BUILD = 22;
+const BUILD = 23;
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -319,22 +319,29 @@ function moveStock(id, g) {
 }
 
 /* ---------- Plán ---------- */
+let mv = { on: false, pick: '' }, drag = null; // mv: meals are being moved, pick: id of the one chosen by a tap; drag: the one under the finger
 function renderPlan() {
+  if (drag && drag.ghost) return; // after it is dropped
   const end = P.addDays(wstart, 6), a = P.toDate(wstart), z = P.toDate(end);
   $('#wlabel').textContent = `${a.getDate()}. ${a.getMonth() === z.getMonth() ? '' : MG[a.getMonth()] + ' '}– ${z.getDate()}. ${MG[z.getMonth()]}`;
   if (!isSet()) { $('#week').innerHTML = $('#wbox').innerHTML = ''; $('#legend').innerHTML = got.set ? needSetup() : ''; return; }
-  const cols = P.SLOTS.filter(s => snacks === 'DL'.includes(s.id)), kinds = new Set();
+  const cols = P.SLOTS.filter(s => snacks === 'DL'.includes(s.id)), kinds = new Set(), t = today(), from = mv.on && batchBy(mv.pick); if (!from) mv.pick = '';
+  // Where the chosen meal can go; before one is chosen, which of them can be moved at all.
+  const can = b => P.movable(b, t) && (!from || b.id === from.id || (P.suits(recBy.get(from.r), b.slot) && P.suits(recBy.get(b.r), from.slot)));
+  $('#mvbar').innerHTML = !S.plan.some(b => P.movable(b, t) && recBy.has(b.r)) ? '' : !mv.on ? '<button class="sec mvgo" data-act="mvon">Presúvať jedlá</button>'
+    : `<div class="note"><p aria-live="polite">${from ? `<b>${esc(recBy.get(from.r).name)}</b><br>Teraz ťukni na jedlo, s ktorým sa má vymeniť, alebo na prázdne miesto.` : '<b>Potiahni jedlo na iné a vymenia sa.</b><br>Alebo ťukni na jedno a potom na druhé.'}</p><div class="drow"><button class="sec" data-act="mvno" ${from ? '' : 'disabled'}>Zrušiť výber</button><button class="pri sm" data-act="mvoff">Hotovo</button></div></div>`;
+  $('#week').classList.toggle('moving', mv.on);
   let h = '<span></span>' + cols.map(s => `<span class="wh">${s.name}</span>`).join('');
   for (let i = 0; i < 7; i++) {
     const d = P.addDays(wstart, i), x = P.toDate(d);
     h += `<button class="wd ${d === today() ? 'now' : ''}" style="grid-area:${i + 2}/1" data-act="goday" data-day="${d}" aria-label="${dayText(d)}">${WS[x.getDay()]}<b>${x.getDate()}</b></button>`;
     cols.forEach((s, c) => {
       const b = P.batchAt(S.plan, d, s.id), r = b && recBy.get(b.r);
-      if (!r) { h += `<button class="bt add" style="grid-area:${i + 2}/${c + 2}" data-act="fill" data-slot="${s.id}" data-day="${d}" aria-label="Vybrať: ${s.name}, ${dayText(d)}">+</button>`; return; }
+      if (!r) { h += `<button class="bt add ${mv.on && (d < t || (from && !P.suits(recBy.get(from.r), s.id))) ? 'no' : ''}" style="grid-area:${i + 2}/${c + 2}" data-act="${mv.on ? 'mv' : 'fill'}" data-slot="${s.id}" data-day="${d}" aria-label="Vybrať: ${s.name}, ${dayText(d)}">+</button>`; return; }
       if (b.start !== d && i > 0) return; // continues from the day above
       const n = Math.min(P.diffDays(d, P.endOf(b)), 7 - i);
       kinds.add(r.main);
-      h += `<button class="bt" style="grid-area:${i + 2}/${c + 2}/span ${n};--k:var(--k-${r.main})" data-act="open" data-id="${b.id}"><span>${esc(r.name)}</span>${b.cooked ? `<span class="ok" aria-label="Uvarené">${OK.replace('<svg', '<svg class="ok"')}</span>` : ''}</button>`;
+      h += `<button class="bt ${!mv.on ? '' : b.id === mv.pick ? 'sel' : can(b) ? '' : 'no'}" style="grid-area:${i + 2}/${c + 2}/span ${n};--k:var(--k-${r.main})" data-act="${mv.on ? 'mv' : 'open'}" ${mv.on ? `aria-pressed="${b.id === mv.pick}"` : ''} data-id="${b.id}"><span>${esc(r.name)}</span>${b.cooked ? `<span class="ok" aria-label="Uvarené">${OK.replace('<svg', '<svg class="ok"')}</span>` : ''}</button>`;
     });
   }
   $('#week').style.setProperty('--n', cols.length); $('#week').innerHTML = h;
@@ -342,6 +349,52 @@ function renderPlan() {
   $('#wbox').innerHTML = box.length ? `<b>Krabičky na tento týždeň</b><br>Naraz ich budete potrebovať najviac ${boxText(box)}.` : '';
   $('#legend').innerHTML = [...kinds].map(k => `<span><i ${kv(k)}></i>${KIND[k] || ''}</span>`).join('');
 }
+// Two meals trade places, or one goes to an empty one. el: the tile it was dropped on.
+function moveTo(id, el) {
+  const a = batchBy(id), to = el.dataset.id ? batchBy(el.dataset.id) : { slot: el.dataset.slot, start: el.dataset.day }; if (!a || !to) return;
+  const x = P.moveMeal(a, to, { batches: S.plan, recipes: recs, today: today() }), name = b => recBy.get(b.r).name;
+  mv.pick = '';
+  if (x.err) { renderPlan(); if (x.err !== 'same') toast({ done: 'Uvarené jedlo sa už nepresúva', past: 'Tento deň už bol', slot: 'RDL'.includes(a.slot) && a.slot !== 'R' ? 'Desiata a olovrant sa dajú vymeniť len medzi sebou' : a.slot === 'R' || to.slot === 'R' ? 'Raňajky sa dajú vymeniť len s raňajkami' : 'Tieto dve jedlá sa vymeniť nedajú' }[x.err]); return; }
+  const undo = writePlan(x), b = x.set[0], where = (s, d) => `${P.slotOf(s).name.toLowerCase()}, ${dayText(d)}`;
+  toast({ swap: `Vymenené: ${name(a)} a ${to.r ? name(to) : ''}`, shift: 'Vymenené, jedlá medzi nimi sa posunuli', hole: x.hole ? `Vymenené. Prázdne ostalo: ${where(x.hole.slot, x.hole.start)}` : '',
+    move: `${name(a)}: ${where(b.slot, b.start)}`, short: `${name(a)} len na ${b.days} ${dni(b.days)}, ďalej je už iné jedlo` }[x.kind], 'Vrátiť', undo);
+}
+// Dragging with a finger or a mouse, only while meals are being moved. The week itself holds the pointer, its tiles may be drawn again meanwhile.
+const week = $('#week');
+week.addEventListener('pointerdown', e => {
+  const el = e.target.closest('.bt[data-id]'); if (!mv.on || !el || !e.isPrimary || e.button) return;
+  const b = batchBy(el.dataset.id); if (b && P.movable(b, today())) drag = { id: b.id, el, x: e.clientX, y: e.clientY };
+});
+week.addEventListener('pointermove', e => {
+  if (!drag) return;
+  if (!drag.ghost) {
+    if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 8) return;
+    const r = drag.el.getBoundingClientRect(), g = drag.el.cloneNode(true); mv.pick = drag.id; renderPlan(); // shows where it can go
+    g.className = 'bt ghost'; Object.assign(g.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${Math.min(r.height, 120)}px` }); g.removeAttribute('data-act');
+    drag.dy = Math.max(0, drag.y - r.top - 90); document.body.append(g); drag.ghost = g; week.setPointerCapture(e.pointerId); edge();
+  }
+  drag.at = [e.clientX, e.clientY]; follow();
+});
+function follow() {
+  drag.ghost.style.transform = `translate(${drag.at[0] - drag.x}px,${drag.at[1] - drag.y + drag.dy}px)`;
+  const el = document.elementFromPoint(...drag.at), on = el && el.closest('#week .bt'), over = on && !on.classList.contains('no') && on.dataset.id !== drag.id ? on : null;
+  for (const x of $$('#week .over')) if (x !== over) x.classList.remove('over');
+  if (over) over.classList.add('over'); drag.on = on;
+}
+// The page scrolls when the finger comes near its edge.
+function edge() {
+  if (!drag || !drag.ghost) return;
+  if (drag.at) { const y = drag.at[1], v = y < 110 ? -8 : y > innerHeight - 130 ? 8 : 0, was = scrollY; if (v) { scrollBy(0, v); if (scrollY !== was) follow(); } }
+  requestAnimationFrame(edge);
+}
+function letGo(e) {
+  const d = drag; drag = null; if (!d || !d.ghost) return;
+  d.ghost.remove(); dropped = Date.now();
+  if (e.type === 'pointerup' && d.on && d.on.dataset.id !== d.id) moveTo(d.id, d.on); else { mv.pick = ''; renderPlan(); }
+}
+let dropped = 0; // the click that comes after a drag is not a tap
+for (const k of ['pointerup', 'pointercancel']) week.addEventListener(k, letGo);
+function moveMode(on, pick = '') { mv = { on, pick }; if (location.hash === '#plan') renderPlan(); else location.hash = '#plan'; if (on) setTimeout(() => $('#mvbar').scrollIntoView(), 50); } // as much of the week as fits
 function askPlan() {
   if (!isSet()) { location.hash = '#nastavenia'; return; }
   genNote(); $('#gdlg').showModal();
@@ -408,7 +461,7 @@ function renderRecipe() {
     <div class="kid"><b>Pre dieťa</b>${esc(r.kid || 'Porciu odober pred solením a nakrájaj nadrobno. Celé orechy a iné tvrdé alebo okrúhle kúsky vynechaj.')}</div>
     <h3 class="sub">Uskladnenie</h3><p>${esc(r.store || `V uzavretej nádobe v chladničke ${r.keep} dni.`)}</p>
     <div class="ract">${b ? `<button class="pri" data-act="cook" data-id="${b.id}">${b.cooked ? 'Zrušiť „hotovo“ a vrátiť suroviny' : 'Hotovo, odrátať suroviny zo zásob'}</button>
-      ${b.cooked ? '' : `<button class="sec" data-act="swap" data-id="${b.id}">Vymeniť za iné jedlo</button><button class="lnk" data-act="unplan" data-id="${b.id}">Vynechať z plánu</button>`}`
+      ${b.cooked ? '' : `<button class="sec" data-act="swap" data-id="${b.id}">Vymeniť za iné jedlo</button>${P.movable(b, today()) ? `<button class="sec" data-act="moveit" data-id="${b.id}">Presunúť na iný deň</button>` : ''}<button class="lnk" data-act="unplan" data-id="${b.id}">Vynechať z plánu</button>`}`
       : `<button class="pri" data-act="place" data-r="${r.id}">Zaradiť do plánu</button>`}
       ${r.own ? `<button class="lnk" data-act="own" data-r="${r.id}">Upraviť recept</button>` : ''}
       <button class="lnk" data-act="ban" data-r="${r.id}">${banned().includes(r.id) ? 'Znova navrhovať' : 'Tento recept nenavrhovať'}</button></div>`;
@@ -859,6 +912,21 @@ const ACTS = {
   cook: el => { const b = batchBy(el.dataset.id); if (!b) return; const on = !b.cooked; cook(b, on); if ($('#rdlg').open) $('#rdlg').close(); toast(on ? 'Hotovo, suroviny sú odrátané' : 'Vrátené, suroviny sú späť v zásobách'); },
   lateyes: () => { const t = today(); for (const b of S.plan.filter(x => !x.cooked && x.start < t && x.start >= P.addDays(t, -5))) cook(b, true); },
   lateno: () => { const t = today(), l = S.plan.filter(x => !x.cooked && x.start < t && x.start >= P.addDays(t, -5)); toast('Odstránené z plánu', 'Vrátiť', writePlan({ del: l.map(b => b.id) })); },
+  mvon: () => moveMode(true), mvoff: () => moveMode(false), mvno: () => { mv.pick = ''; renderPlan(); },
+  mv: el => {
+    if (Date.now() - dropped < 300) return;
+    const b = batchBy(el.dataset.id);
+    if (mv.pick) { moveTo(mv.pick, el); return; }
+    if (!b) { toast('Najprv ťukni na jedlo, ktoré chceš presunúť'); return; }
+    if (!P.movable(b, today())) { toast(b.cooked ? 'Uvarené jedlo sa už nepresúva' : 'Tento deň už bol'); return; }
+    mv.pick = b.id; renderPlan(); const x = $('#week .sel'); if (x) x.focus({ preventScroll: true });
+  },
+  moveit: el => { // from the recipe: its place in the plan is found and the meal is already chosen
+    const b = batchBy(el.dataset.id); if (!b) return;
+    snacks = 'DL'.includes(b.slot); $(snacks ? '#wkS' : '#wkM').checked = true;
+    if (P.endOf(b) <= wstart || b.start > P.addDays(wstart, 6)) wstart = b.start < today() ? today() : b.start;
+    $('#rdlg').close(); moveMode(true, b.id);
+  },
   swap: el => { const b = batchBy(el.dataset.id); if (b) openSwap(b, 'Vymeniť za iné'); },
   pick: el => {
     const b = { ...sw.b, r: el.dataset.r, cooked: false }; delete b.used; const isNew = !batchBy(b.id) || batchBy(b.id).r !== sw.b.r;
@@ -912,7 +980,7 @@ const VIEWS = { dnes: renderDay, plan: renderPlan, zasoby: renderStock, nakup: r
 const view = () => { const v = location.hash.slice(1); return VIEWS[v] ? v : 'dnes'; };
 function render() { if (!me) return; VIEWS[view()](); if ($('#rdlg').open) { const y = $('#rdlg').scrollTop; renderRecipe(); $('#rdlg').scrollTop = y; } if ($('#ndlg').open) { if (isSet()) renderNutr(); else $('#ndlg').close(); } }
 function route() {
-  const v = view();
+  const v = view(); if (v !== 'plan') mv = { on: false, pick: '' };
   for (const k of Object.keys(VIEWS)) $('#v-' + k).hidden = k !== v;
   for (const a of $$('.tabs a')) { if (a.hash === '#' + v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
   render();

@@ -183,6 +183,36 @@ export function insertBatch(batches, nb) {
   return { set, del };
 }
 
+// Lunch and dinner can trade places, and so can the two snacks; breakfast only with breakfast, unless the recipe is for both.
+export const suits = (rec, slot) => fits(rec, slot) || ('OV'.includes(slot) && /[OV]/.test(rec.slots));
+export const movable = (b, today) => !b.cooked && endOf(b) > today;
+// Moves the meal a to another place of the plan. to: another batch, the two trade places, or an empty { slot, start }.
+// Each takes over the days of the other. When it does not keep for so long, both stay as long as they were and what is between them moves by a day or two;
+// where that is not possible (lunch with dinner, something cooked between them), the last days stay empty.
+// Returns { set, del, kind: swap | shift | hole | move | short, hole: { slot, start } } or { err: same | done | slot | past }.
+export function moveMeal(a, to, { batches, recipes, today }) {
+  const rec = b => recipes.find(r => r.id === b.r), ra = rec(a), put = (b, slot, start, days) => ({ id: batchId(start, slot), slot, start, days, r: b.r, cooked: false });
+  const out = (set, old, kind, hole) => ({ set, del: old.map(b => b.id).filter(id => !set.some(b => b.id === id)), kind, ...(hole ? { hole } : {}) });
+  if (!movable(a, today)) return { err: 'done' };
+  if (!to.r) {
+    if (to.start < today) return { err: 'past' };
+    if (!suits(ra, to.slot)) return { err: 'slot' };
+    const rest = batches.filter(b => b.id !== a.id); let n = 0; while (n < a.days && !batchAt(rest, addDays(to.start, n), to.slot)) n++;
+    return n ? out([put(a, to.slot, to.start, n)], [a], n < a.days ? 'short' : 'move') : { err: 'same' };
+  }
+  if (to.id === a.id) return { err: 'same' };
+  if (!movable(to, today)) return { err: 'done' };
+  const rt = rec(to); if (!suits(ra, to.slot) || !suits(rt, a.slot)) return { err: 'slot' };
+  const spot = b => { const start = b.start < today ? today : b.start; return { slot: b.slot, start, days: diffDays(start, endOf(b)) }; }, pa = spot(a), pt = spot(to); // days that are over do not count
+  if (ra.keep >= pt.days && rt.keep >= pa.days) return out([put(a, pt.slot, pt.start, pt.days), put(to, pa.slot, pa.start, pa.days)], [a, to], 'swap');
+  if (a.slot === to.slot) {
+    const [x, y] = a.start < to.start ? [a, to] : [to, a], px = spot(x), py = spot(y), by = py.days - px.days, mid = batches.filter(b => b.slot === a.slot && b.start > x.start && b.start < y.start);
+    if (mid.every(b => movable(b, today))) return out([put(y, px.slot, px.start, py.days), ...mid.map(b => put(b, b.slot, addDays(b.start, by), b.days)), put(x, py.slot, addDays(py.start, by), px.days)], [x, ...mid, y], mid.length ? 'shift' : 'swap');
+  }
+  const na = Math.min(pt.days, ra.keep), nt = Math.min(pa.days, rt.keep), [p, n] = na < pt.days ? [pt, na] : [pa, nt];
+  return out([put(a, pt.slot, pt.start, na), put(to, pa.slot, pa.start, nt)], [a, to], 'hole', { slot: p.slot, start: addDays(p.start, n) });
+}
+
 // People count a stock of unknown amount (g: null) as enough.
 export const stockHas = (stock, id) => { const s = stock.get(id); return !!s && (s.g === null || s.g > 0.5); };
 // How much of a recipe is at home, and what is missing.
