@@ -2,6 +2,7 @@
 // food id | product | brand | pack in grams; "240/400" = drained weight / weight printed on the can or jar | days the rest keeps in the fridge after opening
 // (in a box, not in the can; no number = it keeps for weeks or is frozen, so nothing has to be used up)
 // The brand is filled in only where the product was found in a Slovak Kaufland offer or on a label sold in Slovakia (checked 1. 1. 2027).
+// Giana beans were chosen by hand: the pack is that of other Giana beans, this kind was not looked up in Kaufland.
 // No brand = any will do. Packs of frozen peas and beans and the drained weights are the usual ones, not checked. No pack = sold by weight. Foods that are not here (fresh vegetables and fruit) are bought loose.
 // Since March 2026 K-Favourites is K-Gold Edition, K-Bio is K-Bio Organic and K-Take it Veggie is K-Plant Based.
 const TABLE = `
@@ -58,7 +59,7 @@ struhanka|Strúhanka|Z lásky k tradícii|500
 cervenasosovica|Červená šošovica|Marianna|250
 sosovica|Šošovica|K-Bio Organic|500
 cicer|Cícer v náleve|K-Classic|240/400|4
-fazula|Červená fazuľa v slanom náleve|K-Classic|240/400|4
+fazula|Červená fazuľa v slanom náleve|Giana|240/400|4
 kukurica|Sladká kukurica|K-Classic|285/340|4
 paradajkykonz|Lúpané krájané paradajky|K-Classic|400|4
 passata|Pacírované paradajky|K-Classic|400|5
