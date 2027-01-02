@@ -7,6 +7,7 @@ import { RECIPES } from '../recipes.js';
 import { detail, detailIds, WORDS } from '../details.js';
 import * as A from '../appliances.js';
 import { SIZES, fit, hasLayout, layoutOf, readSizes } from '../boxes.js';
+import { deal, pieces, plateText, serveIds, serveOf, shape } from '../portions.js';
 import { PRICES, cost, readEuro, total } from '../prices.js';
 import * as P from '../plan.js';
 import { MORE, ROWS, daily } from '../nutrients.js';
@@ -349,6 +350,37 @@ test('appliances: every recipe says the exact level, shelf and power', () => {
   assert.deepEqual(A.levels('Na stupni 14 priveď do varu, stiahni na stupeň 5. Stlač Boil.'), ['14', '5', 'Boil']);
   assert.deepEqual(A.parts('Uvar ryžu [14>3]. Podávaj.'), [{ t: 'Uvar ryžu' }, { lv: ['14', '3'] }, { t: '. Podávaj.' }]);
   assert.deepEqual(A.parts('Cestoviny uvar [B>12]'), [{ t: 'Cestoviny uvar' }, { lv: ['Boil', '12'] }]);
+});
+
+test('portions: everything cooked is on somebody\'s plate, in grams, millilitres or pieces', () => {
+  const ids = new Set(RECIPES.map(r => r.id)); for (const id of serveIds()) assert.ok(ids.has(id), id);
+  const sum = a => a.reduce((x, y) => x + y, 0);
+  for (const r of RECIPES) {
+    const S = serveOf(r), has = r.ing.map(x => x[0]); for (const f of [...S.parts.flatMap(p => [...p.foods, ...(p.by ? [p.by] : [])]), ...S.plus, ...S.of]) assert.ok(has.includes(f), `${r.id}: ${f}`);
+    for (const slot of r.slots) for (let days = 1; days <= r.keep; days++) {
+      const scs = Array.from({ length: days }, (_, n) => P.scale(r, slot, days, people, '', n)), all = scs.map((_, n) => P.portions(r, slot, days, people, '', n)), name = `${r.id} ${slot}${days}`;
+      const rows = all.flatMap(x => x.rows.filter(w => !w.of)), g = sum(rows.flatMap(w => w.g)); assert.ok(Math.abs(g - scs[0].total.g) < 1, `${name}: ${g} g of ${scs[0].total.g}`);
+      // Every food once, whole eggs and slices used up, each person gets about the same part as of the calories.
+      assert.deepEqual(all[0].rows.flatMap(w => w.ids).sort(), scs[0].ing.map(x => x[0]).sort(), name);
+      for (const w of all[0].rows) if (w.n && !w.dish) { const id = w.ids[0] || S.of.find(f => w.label.includes(FOODS.get(f).name.toLowerCase())); const n = sum(all.flatMap(x => x.rows.find(v => v.label === w.label).n)); assert.ok(Math.abs(n * FOODS.get(id).piece - scs[0].ing.find(x => x[0] === id)[1]) <= FOODS.get(id).piece / 4 + 0.01, `${name}: ${n} ${id}`); }
+      for (const x of all) people.forEach((_, i) => { const t = plateText(x, i); assert.match(t, /\d|pol |štvr/, name); assert.doesNotMatch(t, /undefined|NaN|!/, name); assert.ok(x.rows.every(w => !w.n || w.n[i] >= 0.25), `${name}: ${t}`); });
+      for (const m of all[0].made) assert.equal(sum(all.map(x => x.made[0].day)), m.all, name);
+    }
+  }
+});
+
+test('portions: eggs and sausages in pieces, words, shaping', () => {
+  const at = (id, slot, days) => { const x = P.portions(byId.get(id), slot, days, people); return people.map((_, i) => plateText(x, i)); };
+  assert.match(at('volske-oka', 'R', 1)[1], /^\d vajc\w+ \+ \d kraj\w+ chleba \+ maslo a paprika \d+ g$/); assert.match(at('omeleta', 'V', 1)[1], /^\d+ g \/ \d+ ml \(z \d vajec\) \+ \d krajce chleba$/); assert.match(at('fasirky-morka', 'O', 3)[0], /^\d faší\w+ \+ mrkvová kaša \d+ g \/ \d+ ml$/);
+  const own = { id: 'x', own: true, name: 'Párky', slots: 'V', keep: 1, side: '', main: 'maso', ing: [['parky', 440], ['rozok', 270], ['paradajky', 200]] }, t = P.portions(own, 'V', 1, people);
+  assert.ok(people.every((_, i) => /^[\d,]+ párk|^\d párky|^1 párok|^pol párka/.test(plateText(t, i).replace(/^.*\+ (?=.*párk|.*párok)/, ''))), people.map((_, i) => plateText(t, i)).join(' | '));
+  assert.deepEqual([0.25, 0.5, 1, 1.5, 2, 5].map(n => pieces(n, ['vajce', 'vajcia', 'vajec', 'vajca'])), ['štvrť vajca', 'pol vajca', '1 vajce', '1,5 vajca', '2 vajcia', '5 vajec']);
+  assert.deepEqual(deal(10, [0.42, 0.38, 0.2]), [4, 4, 2]); assert.deepEqual(deal(8, [0.395, 0.425, 0.18]), [3, 4, 1]); // not two eggs for the child assert.deepEqual(deal(3, [0.45, 0.4, 0.15]), [1.5, 1, 0.5]); assert.equal(deal(4, Array(9).fill(1 / 9), true).reduce((a, b) => a + b), 4); assert.ok(deal(4, [.14, .12, .07, .14, .12, .07, .14, .13, .07], true).every(n => n > 0));
+  const n = shape(1000, 50, [0.44, 0.38, 0.18]); assert.ok(n.every(Number.isInteger) && Math.abs(n[0] / (n[0] + n[1] + n[2]) - 0.44) < 0.04);
+  // The detailed steps tell the number, and leave the sentence out when it is not known.
+  const r = byId.get('gulky-rajcina'), d = ctx => detail(r, { text: () => 'x', water: () => 'x', ctx }).steps.find(s => s[0] === 'Guľky')[1];
+  assert.match(d({ pieces: { n: '36', each: '32 g' } }), /Spolu ich má byť 36, na jeden kus daj asi 32 g zmesi\.$/); assert.doesNotMatch(d({}), /\{|Spolu/);
+  for (const x of RECIPES) if (serveOf(x).parts.some(p => p.forms)) assert.ok(detail(x, { text: () => 'x', water: () => 'x', ctx: { pieces: { n: '§7§', each: '30 g' } } }).steps.some(s => s[1].includes('§7§')), x.id);
 });
 
 test('surprise: a random meal that suits the plan, offered once until all have been', () => {

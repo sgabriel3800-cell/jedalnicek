@@ -46,6 +46,7 @@ hovadzie|~11.90|kg
 mlete|4.29|bal
 bravcove|5.49|kg
 sunka|2.39|bal
+parky|1.75|bal
 losos|22.90|kg
 treska|4.39|bal
 vajcia|~2.79|bal

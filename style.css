@@ -114,6 +114,13 @@ html:has(.gate:not([hidden])),html:has(.gate:not([hidden])) body{background:var(
 .mst{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600}
 .mst.now{color:var(--beett)}
 .mk{font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}
+/* How much is for whom: a line for each person, under the photo over the whole width. */
+.meal{flex-wrap:wrap;row-gap:0}
+.who{flex:0 0 100%;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;margin:-4px 0 16px;cursor:pointer;font-size:15px;line-height:1.35;font-variant-numeric:tabular-nums}
+.who p{display:contents}
+.who span{font-weight:600}
+.who b{font-weight:800}
+.who em{font-style:normal;font-size:14px;color:var(--mute);white-space:nowrap;text-align:right}
 /* Days of one cooking: filled up to the day shown. */
 .dots{display:inline-flex;gap:4px;flex:none}
 .dots i{width:9px;height:9px;border-radius:50%;border:2px solid currentColor}
@@ -201,6 +208,13 @@ dialog::backdrop{background:rgb(0 0 0/.5)}
 .port thead th{font-size:14px;color:var(--mute);padding-top:0}
 .port th:first-child{text-align:left}
 .port tbody th{font-weight:800}
+.plt td{vertical-align:top;padding-left:8px;white-space:nowrap}
+.plt td b{font-weight:800}
+.plt td small{display:block;font-size:14px;font-weight:600;color:var(--mute)}
+.plt tbody th{vertical-align:top;font-weight:700;line-height:1.3;hyphens:auto}
+.plt .of th{padding-left:12px;font-weight:600;color:var(--mute)}
+.made{margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--soft)}
+.made+.hint{padding-top:10px}
 .nut{table-layout:fixed}
 .nut th,.nut td{padding:7px 0;font-size:15px}
 .nut thead th{font-size:13px;overflow:hidden;text-overflow:ellipsis;padding-bottom:7px}
@@ -271,7 +285,7 @@ h4.sub{font-size:17px;margin-top:24px}
 img.th.gone{visibility:hidden}
 .mopen.pic{grid-template-columns:72px minmax(0,1fr);column-gap:14px;align-content:center}
 .mopen.pic>*{grid-column:2}
-.mopen.pic>.th{grid-column:1;grid-row:1/span 9;width:72px;height:72px;align-self:start;margin-top:2px}
+.mopen.pic>.th{grid-column:1;grid-row:1/span 4;width:72px;height:72px;align-self:start;margin-top:2px}
 .photo{margin:0 0 14px}
 .photo img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:14px;background:var(--soft)}
 .photo.gone{display:none}

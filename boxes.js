@@ -152,7 +152,7 @@ const BREAD = ['chlieb', 'rozok', 'tortilla', 'knacke'];
 
 // Weight of a food in the finished meal.
 export const cookedG = (rec, id, g) => { const o = FOODS.get(id); return !o ? 0 : layoutOf(rec).pot.includes(id) ? g : g * o.cook; };
-function volume(rec, ing, kind) {
+export function volume(rec, ing, kind) {
   let solid = 0, all = 0;
   for (const [id, g0] of ing) {
     const g = cookedG(rec, id, g0), d = kind === 'm' && MASH.includes(id) ? 1 : LOOSE.get(id);

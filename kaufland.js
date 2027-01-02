@@ -19,6 +19,7 @@ hovadzie|Hovädzie mäso na guláš|K-Purland|
 mlete|Mleté hovädzie mäso|K-Purland|500|1
 bravcove|Bravčové karé bez kosti|K-Purland|
 sunka|Dusená šunka|K-Classic|200|4
+parky|Frankfurtské párky||220|3
 losos|Losos atlantický|K-Blue Bay|
 treska|Mrazená aljašská treska|K-Classic|400
 vajcia|Podstielkové vajcia M|K-Classic|550

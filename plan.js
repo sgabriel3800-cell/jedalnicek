@@ -1,4 +1,5 @@
 // Pure logic, no screen and no database: calories, portions, the planner, shopping and reading foods from text.
+import { serve } from './portions.js';
 import { FOODS, SPICES } from './foods.js';
 import { isSoup } from './recipes.js';
 import { SIZES, cookedG, fit, pack } from './boxes.js';
@@ -99,6 +100,9 @@ export function scale(rec, slot, days, people, start = '', n = 0) {
     }),
   };
 }
+
+// What is on the plate of each person on the n-th day, see serve() in portions.js.
+export const portions = (rec, slot, days, people, start = '', n = 0) => serve(rec, Array.from({ length: days }, (_, d) => scale(rec, slot, days, people, start, d)), n);
 
 /* ---------- boxes ---------- */
 // Boxes for a cooking that lasts several days: { rows: [{ name, ml, size, n, left }], apart: [food ids], n }.
@@ -613,7 +617,7 @@ export function parseFoods(text) {
 
 /* ---------- own recipes ---------- */
 // Own recipes are kept with amounts for 4 portions like the built-in ones; what they are made of is guessed from the foods.
-const MAIN_OF = { kurprsia: 'hydina', kurstehna: 'hydina', mletemorka: 'hydina', morka: 'hydina', hovadzie: 'maso', mlete: 'maso', bravcove: 'maso', sunka: 'maso', losos: 'ryba', treska: 'ryba',
+const MAIN_OF = { parky: 'maso', kurprsia: 'hydina', kurstehna: 'hydina', mletemorka: 'hydina', morka: 'hydina', hovadzie: 'maso', mlete: 'maso', bravcove: 'maso', sunka: 'maso', losos: 'ryba', treska: 'ryba',
   cervenasosovica: 'strukoviny', sosovica: 'strukoviny', cicer: 'strukoviny', fazula: 'strukoviny', tofu: 'strukoviny', vajcia: 'vajcia' };
 const SIDE_OF = { ryza: 'ryza', cestoviny: 'cestoviny', zemiaky: 'zemiaky', bataty: 'zemiaky', gnocchi: 'zemiaky', kuskus: 'kuskus', bulgur: 'obilniny', pohanka: 'obilniny', krupy: 'obilniny', pseno: 'obilniny', polenta: 'obilniny', chlieb: 'pecivo', rozok: 'pecivo', tortilla: 'pecivo' };
 const topOf = (ing, map) => { let b = '', k = 0; for (const [id, g] of ing) if (map[id]) { const v = g * FOODS.get(id).kcal; if (v > k) { k = v; b = map[id]; } } return b; };

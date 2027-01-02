@@ -91,7 +91,7 @@ Pečenie: Peč 20 minút, kým povrch nie je zlatistý a na krajoch nebublá. Pr
 @rura
 Cuketa: Cuketu ({cuketa}) nastrúhaj nahrubo, zober do hrsti a nad drezom silno vyžmýkaj. Inak sa fašírky rozpadnú.
 Zmes: V mise spoj mleté morčacie ({mletemorka}), vločky ({vlocky}), vajcia ({vajcia}), nadrobno nakrájanú cibuľu ({cibula}), cuketu a 1 ČL majoránu. Mies rukou asi minútu, kým zmes nelepí pokope, a nechaj 10 minút stáť. Vločky nasiaknu.
-Tvarovanie: Mokrými rukami rob placky veľké ako dlaň, hrubé asi 2 cm. Klaď ich na plech s papierom a potri olejom ({olej}).
+Tvarovanie: Mokrými rukami rob placky veľké ako dlaň, hrubé asi 2 cm. Klaď ich na plech s papierom a potri olejom ({olej}). Spolu ich má byť {#}, na jeden kus daj asi {#g} zmesi.
 Pečenie: Peč 25 minút, po 12 minútach ich otoč lopatkou. Jednu prekroj: vnútri nesmie byť ružová.
 Zemiaky a mrkva: Zemiaky ({zemiaky}) a mrkvu ({mrkva}) olúp. Mrkvu nakrájaj na tenké kolieska, zemiaky na kocky 3 cm, spolu zalej vodou. Na stupni 14 priveď do varu, stiahni na stupeň 7 a var 18 minút domäkka. Vodu zlej.
 Kaša: Mlieko ({mlieko}) zohrej v mikrovlnke, 1 až 2 minúty na 750 W, prilej k zemiakom s maslom ({maslo}) a roztlač dohladka.
@@ -131,7 +131,7 @@ Podávanie: Podávaj s chlebom ({chlieb}).
 #gulky-rajcina|široký hrniec s pokrievkou, veľká misa, strúhadlo, nôž a doska
 Priprav si: Cibuľu ({cibula}) nakrájaj nadrobno a rozdeľ na dve kôpky. Mrkvu ({mrkva}) nastrúhaj najemno, cesnak ({cesnak}) pretlač.
 Mäsová zmes: V mise spoj mleté mäso ({mlete}), vločky ({vlocky}), vajcia ({vajcia}), jednu kôpku cibule a 1 ČL oregana. Mies rukou minútu.
-Guľky: Mokrými rukami vytvaruj guľky veľké ako vlašský orech a odkladaj na tanier.
+Guľky: Mokrými rukami vytvaruj guľky veľké ako vlašský orech a odkladaj na tanier. Spolu ich má byť {#}, na jeden kus daj asi {#g} zmesi.
 Omáčka: V hrnci zohrej na stupni 8 olej ({olej}), 5 minút opekaj zvyšnú cibuľu s mrkvou, pridaj cesnak a pol minúty miešaj. Prilej passatu ({passata}), pol hrnčeka vody a 1 ČL bazalky a na stupni 10 priveď do varu.
 Varenie: Guľky po jednej ukladaj do omáčky, prvých 5 minút nemiešaj, aby sa nerozpadli. Prikry a 20 minút var na stupni 6. Jednu prekroj, vnútri nesmie byť ružová.
 @kuskus
@@ -227,7 +227,7 @@ Podávanie: Podávaj s vajcom, chlebom ({chlieb}) a kyslou uhorkou ({uhorky}).
 Osušenie: Cícer vysyp na utierku a dôkladne osuš. Mokrý by spravil kašu, z ktorej sa nedá tvarovať.
 Zmes: Do mixéra daj cícer, vločky ({vlocky}), cibuľu ({cibula}) na štvrtky, cesnak ({cesnak}), 1 ČL rasce, 1 ČL koriandra a hrsť petržlenovej vňate. Mixuj krátkymi stlačeniami, zmes má ostať hrubá ako mokrý piesok. Nechaj 10 minút stáť.
 @rura
-Tvarovanie: Mokrými rukami vytvaruj placôčky veľké ako ping-pongová loptička, trochu ich stlač a polož na plech s papierom. Potri ich olejom ({olej}) z oboch strán.
+Tvarovanie: Mokrými rukami vytvaruj placôčky veľké ako ping-pongová loptička, trochu ich stlač a polož na plech s papierom. Potri ich olejom ({olej}) z oboch strán. Spolu ich má byť {#}, na jeden kus daj asi {#g} zmesi.
 Pečenie: Peč 25 minút, po 12 minútach ich otoč. Majú byť navrchu chrumkavé a zlaté.
 @kuskus
 Šalát: Uhorku ({uhorka}) a paradajky ({paradajky}) nakrájaj na malé kocky, vmiešaj do vychladnutého kuskusu a pokvapkaj citrónom.
@@ -314,7 +314,7 @@ Podávanie: Podávaj s paradajkami ({paradajky}) a jogurtom ({jogurt}).
 Karfiol: Karfiol ({karfiol}) rozober na ružičky a vhoď do vody, ktorú privedieš do varu na stupni 14. Var 6 minút na stupni 8. Sceď, nechaj 5 minút odpariť a roztlač vidličkou na hrubé kúsky.
 @rura
 Zmes: Pridaj vajcia ({vajcia}), vločky ({vlocky}), strúhaný syr ({syr}), nadrobno nakrájanú cibuľu ({cibula}) a pretlačený cesnak ({cesnak}). Premiešaj a nechaj 10 minút stáť, vločky nasiaknu.
-Placky: Na plech s papierom klaď kopčeky po 2 lyžiciach a stlač ich na hrúbku 1,5 cm. Potri olejom ({olej}).
+Placky: Na plech s papierom klaď kopčeky po 2 lyžiciach a stlač ich na hrúbku 1,5 cm. Potri olejom ({olej}). Spolu ich má byť {#}, na jeden kus daj asi {#g} zmesi.
 Pečenie: Peč 25 minút, po 15 minútach ich otoč. Skôr sa prilepia a potrhajú.
 @supka
 Dip: Grécky jogurt ({greckyjogurt}) zmiešaj s 2 PL nasekanej pažítky.
@@ -323,7 +323,7 @@ Dip: Grécky jogurt ({greckyjogurt}) zmiešaj s 2 PL nasekanej pažítky.
 #cuketove-placky|veľká panvica, misa, strúhadlo, tanier s papierovou utierkou
 Cuketa: Cuketu ({cuketa}) nastrúhaj nahrubo, pridaj pol ČL soli a nechaj 10 minút stáť. Potom ju po hrstiach silno vyžmýkaj nad drezom. Z toho závisí, či budú placky držať.
 Cesto: K cukete daj vajcia ({vajcia}), múku ({muka}), vločky ({vlocky}), pretlačený cesnak ({cesnak}) a rozdrobený syr ({feta}). Premiešaj, cesto má z lyžice padať v kusoch, nie tiecť.
-Smaženie: Na panvici zohrej na stupni 8 lyžicu oleja. Naber lyžicu cesta, stlač na placku a opekaj 3 až 4 minúty. Otoč, keď sú okraje hnedé, a opekaj rovnako z druhej strany.
+Smaženie: Na panvici zohrej na stupni 8 lyžicu oleja. Naber lyžicu cesta, stlač na placku a opekaj 3 až 4 minúty. Otoč, keď sú okraje hnedé, a opekaj rovnako z druhej strany. Spolu ich má byť {#}, na jeden kus daj asi {#g} cesta.
 Ďalšie dávky: Pokračuj, pred každou dávkou pridaj trochu oleja (spolu {olej}). Hotové odkladaj na papierovú utierku.
 Dip: Tvaroh ({tvaroh}) vymiešaj s jogurtom ({jogurt}) a 1 PL kôpru.
 !Zvonku tmavé a vnútri surové? Stiahni na stupeň 7 a rob tenšie placky.
@@ -395,7 +395,7 @@ Podávanie: Zemiaky nesoľ, bryndza je slaná dosť. Podávaj s dipom a zelenino
 Brokolica: Brokolicu ({brokolica}) rozober na ružičky a vhoď do vody, ktorú privedieš do varu na stupni 14. Var 5 minút na stupni 8. Sceď, nechaj odpariť a nožom nadrobno posekaj.
 @rura
 Zmes: Zmiešaj ju s vajcami ({vajcia}), strúhaným syrom ({syr}), vločkami ({vlocky}) a nadrobno nakrájanou cibuľou ({cibula}). Nechaj 10 minút stáť, vločky zmes spoja.
-Tvarovanie: Mokrými rukami vytvaruj placky hrubé 2 cm, polož na plech s papierom a potri olejom ({olej}).
+Tvarovanie: Mokrými rukami vytvaruj placky hrubé 2 cm, polož na plech s papierom a potri olejom ({olej}). Spolu ich má byť {#}, na jeden kus daj asi {#g} zmesi.
 Pečenie: Peč 25 minút, po 15 minútach ich lopatkou otoč.
 @zemiaky
 Kaša: Mlieko ({mlieko}) zohrej v mikrovlnke, 1 až 2 minúty na 750 W, a spolu s maslom ({maslo}) a štipkou muškátového orieška ho zapracuj roztláčadlom do zemiakov.
@@ -523,7 +523,7 @@ Podávanie: Posyp strúhaným parmezánom ({parmezan}).
 #rezen-rura|plech, papier na pečenie, 3 hlboké taniere, hrniec, roztláčadlo, nôž a doska
 @rura
 @zemiaky
-Mäso: Kuracie prsia ({kurprsia}) osuš a naplocho rozrež na plátky hrubé asi 1 cm. Hrubšie prikry fóliou a naklep.
+Mäso: Kuracie prsia ({kurprsia}) osuš a naplocho rozrež na plátky hrubé asi 1 cm. Hrubšie prikry fóliou a naklep. Spolu má byť plátkov {#}.
 Tri taniere: Do prvého daj múku ({muka}), do druhého rozšľahané vajcia ({vajcia}), do tretieho strúhanku ({struhanka}).
 Obaľovanie: Každý plátok obaľ v múke a oklep, ponor do vajca a nechaj odkvapkať, nakoniec obaľ v strúhanke a zľahka pritlač. Jednou rukou rob suché, druhou mokré, prsty sa ti neobalia.
 Pečenie: Polož ich na plech s papierom tak, aby sa nedotýkali, a rovnomerne pokvapkaj olejom ({olej}). Peč 20 minút, po 10 minútach ich otoč. Majú byť zlaté a v strede biele.
@@ -561,7 +561,7 @@ Podávanie: Podávaj s kyslou uhorkou ({uhorky}).
 !Soľ v mäse pocítiš celú: pre dieťa vytvaruj malú šišku zvlášť a len zvyšok osoľ.
 #rybie-prsty|plech, papier na pečenie, 3 hlboké taniere, hrniec, roztláčadlo, nôž a doska
 @rura
-Ryba: Filé ({treska}) nechaj cez noc rozmraziť v chladničke. Veľmi dobre ho osuš papierovou utierkou, skontroluj kosti a nakrájaj na prúžky široké 2 prsty.
+Ryba: Filé ({treska}) nechaj cez noc rozmraziť v chladničke. Veľmi dobre ho osuš papierovou utierkou, skontroluj kosti a nakrájaj na prúžky široké 2 prsty. Spolu má byť prúžkov {#}.
 Zemiaky: Zemiaky ({zemiaky}) olúp, nakrájaj na kocky 3 cm, zalej studenou vodou. Na stupni 14 priveď do varu, stiahni na stupeň 7 a var 15 minút. Na posledné 3 minúty pridaj hrášok ({hrasok}). Vodu zlej.
 Obaľovanie: Do troch tanierov daj múku ({muka}), rozšľahané vajcia ({vajcia}) a strúhanku ({struhanka}). Rybu obaľ v tomto poradí a zľahka pritlač.
 Pečenie: Polož na plech s papierom, pokvapkaj olejom ({olej}) a peč 15 minút, po 8 minútach opatrne otoč. Vnútri má byť biela a deliť sa na lupienky.
@@ -760,13 +760,13 @@ Podávanie: Na tanier daj vajcia, šunku ({sunka}), syr ({syr}), reďkovku ({red
 Cesto: V mise rozšľahaj vajcia ({vajcia}) s tretinou mlieka, prisyp múku ({muka}) a štipku soli a vymiešaj dohladka. Až potom prilej zvyšok mlieka (spolu {mlieko}). Takto nebudú hrudky.
 Odpočinok: Nechaj 5 minút stáť. Cesto má byť tekuté ako riedka smotana, inak pridaj trochu mlieka.
 Panvica: Zohrej ju na stupni 8 a potri pár kvapkami oleja (na všetky spolu {olej}). Kvapka vody na nej má zasyčať.
-Pečenie: Nalej asi pol naberačky cesta a panvicou hneď krúž, aby sa rozlialo natenko. Po minúte, keď okraj zhnedne a sám sa dvíha, otoč a peč ešte pol minúty.
+Pečenie: Nalej asi pol naberačky cesta a panvicou hneď krúž, aby sa rozlialo natenko. Po minúte, keď okraj zhnedne a sám sa dvíha, otoč a peč ešte pol minúty. Spolu ich má byť {#}, na jeden kus daj asi {#g} cesta.
 Plnenie: Natri tvarohom ({tvaroh}) a džemom ({dzem}) a zroluj. Dieťaťu stačí tvaroh s trochou ovocia.
 !Prvá palacinka sa takmer vždy nepodarí, panvica sa ešte len rozohrieva.
 #kefirove-lievance|panvica, misa, metlička, malý hrniec, lopatka
 Suché suroviny: Múku ({muka}) zmiešaj s cukrom ({cukor}) a 1 kypriacim práškom (asi 12 g).
 Cesto: Prilej kefír ({kefir}) a vajcia ({vajcia}) a premiešaj len krátko. Malé hrudky nevadia, dlhým miešaním by lievance stvrdli. Cesto má z lyžice padať pomaly.
-Pečenie: Na panvici na stupni 7 zohrej trochu oleja (na všetky spolu {olej}). Klaď lyžicu cesta na jeden lievanec. Keď sa na povrchu spravia bublinky a prasknú, asi po 2 minútach, otoč a peč ďalšie 2 minúty.
+Pečenie: Na panvici na stupni 7 zohrej trochu oleja (na všetky spolu {olej}). Klaď lyžicu cesta na jeden lievanec. Keď sa na povrchu spravia bublinky a prasknú, asi po 2 minútach, otoč a peč ďalšie 2 minúty. Spolu ich má byť {#}, na jeden kus daj asi {#g} cesta.
 Ovocie: Mrazené ovocie ({ovocie}) 3 minúty prehrej v hrnci na stupni 6, kým nepustí šťavu.
 Podávanie: Podávaj s ovocím a jogurtom ({jogurt}).
 !Zvonku hnedé a vnútri surové? Stiahni na stupeň 6 a rob menšie.
@@ -814,7 +814,7 @@ Krájanie: Nechaj 10 minút vychladnúť a nakrájaj na kocky. Dá sa jesť tepl
 @rura
 Forma: Formu dobre vymasti olejom alebo použi silikónové košíčky, papierové sa prilepia.
 Náplň: Papriku ({paprika}), špenát ({spenat}) a šunku ({sunka}) nakrájaj nadrobno a rozdeľ do formy.
-Vajcia: Vajcia ({vajcia}) rozšľahaj s mliekom ({mlieko}) a čiernym korením, pridaj strúhaný syr ({syr}) a nalej do formy, najviac do troch štvrtín. Pečením narastú.
+Vajcia: Vajcia ({vajcia}) rozšľahaj s mliekom ({mlieko}) a čiernym korením, pridaj strúhaný syr ({syr}) a nalej do formy, najviac do troch štvrtín. Pečením narastú. Vyjde z toho {#} muffinov, v jednom je asi {#g} zmesi.
 Pečenie: Peč 20 minút, kým stred nie je pevný.
 Podávanie: Nechaj 5 minút chladnúť, potom ich vylúpni nožom. Podávaj s chlebom ({chlieb}) a paradajkami ({paradajky}).
 !Po vybratí spľasnú, to je normálne.
@@ -850,7 +850,7 @@ Podávanie: Natri na chlieb ({chlieb}) a podávaj s paradajkami ({paradajky}).
 #livance|mixér, panvica, malý hrniec, lopatka
 Múka z vločiek: Vločky ({vlocky}) rozmixuj nasucho na hrubú múku.
 Cesto: Pridaj banány ({banan}), vajcia ({vajcia}), mlieko ({mlieko}), 1 ČL škorice a 1 ČL kypriaceho prášku a rozmixuj. Nechaj 5 minút stáť, zhustne.
-Pečenie: Na panvici na stupni 6 zohrej trochu oleja (na všetky spolu {olej}). Klaď po lyžici cesta a peč asi 2 minúty, kým sa navrchu nespravia bublinky. Otoč a peč ešte minútu až dve.
+Pečenie: Na panvici na stupni 6 zohrej trochu oleja (na všetky spolu {olej}). Klaď po lyžici cesta a peč asi 2 minúty, kým sa navrchu nespravia bublinky. Otoč a peč ešte minútu až dve. Spolu ich má byť {#}, na jeden kus daj asi {#g} cesta.
 Ovocie: Mrazené ovocie ({ovocie}) 3 minúty prehrej na stupni 6, kým nepustí šťavu.
 Podávanie: Podávaj s ovocím a gréckym jogurtom ({greckyjogurt}).
 !Banán rýchlo hnedne, nechoď nad stupeň 6 a rob malé lievance, ľahšie sa otáčajú.
@@ -898,7 +898,7 @@ Podávanie: Nechaj vychladnúť, zhustne. Natri na chlieb ({chlieb}) a podávaj 
 #spenatove-lievance|mixér, misa, panvica, lopatka
 Zelený základ: Špenát ({spenat}), vajcia ({vajcia}), mlieko ({mlieko}) a štipku muškátového orieška rozmixuj dohladka. Mrazený špenát najprv rozmraz a vyžmýkaj.
 Cesto: V mise zmiešaj múku ({muka}), vločky ({vlocky}) a 1 ČL kypriaceho prášku, vlej zelenú zmes a krátko premiešaj. Nechaj 5 minút stáť.
-Pečenie: Na panvici na stupni 7 zohrej trochu oleja (na všetky spolu {olej}). Klaď po lyžici cesta, po 2 minútach, keď sú navrchu bublinky, otoč a peč ešte 2 minúty.
+Pečenie: Na panvici na stupni 7 zohrej trochu oleja (na všetky spolu {olej}). Klaď po lyžici cesta, po 2 minútach, keď sú navrchu bublinky, otoč a peč ešte 2 minúty. Spolu ich má byť {#}, na jeden kus daj asi {#g} cesta.
 Podávanie: Podávaj s cottage ({cottage}) a paradajkami ({paradajky}).
 !Cesto je riedke a rozlieva sa? Pridaj lyžicu múky.
 #syr-omeleta|zapekacia forma, misa, strúhadlo, nôž a doska
@@ -947,7 +947,7 @@ Podávanie: Rozlož reďkovky a posyp pažítkou.
 #sunkove-rolky|nôž a doska
 Uhorka: Uhorku ({uhorka}) umy a nakrájaj na prúžky dlhé ako šírka šunky.
 Plnenie: Smotanový syr ({cerstvysyr}) zmiešaj s pažítkou. Plátky šunky ({sunka}) osuš utierkou a natenko natri.
-Rolovanie: Na kraj polož prúžok uhorky a zroluj. V chladničke za 10 minút stuhnú.
+Rolovanie: Na kraj polož prúžok uhorky a zroluj. V chladničke za 10 minút stuhnú. Spolu má byť roliek {#}.
 Podávanie: Podávaj s knäckebrotom ({knacke}).
 !Trhá sa šunka? Polož na seba dva plátky.
 #bananovy-chlieb|malá chlebíková forma, papier na pečenie, misa, vidlička
@@ -981,7 +981,7 @@ Podávanie: Podávaj s chlebom ({chlieb}).
 #ovsene-kolaciky|plech, papier na pečenie, misa, vidlička
 @rura
 Cesto: Banány ({banan}) roztlač na kašu, vmiešaj arašidové maslo ({arasidove}), vločky ({vlocky}), hrozienka ({hrozienka}) a 1 ČL škorice. Nechaj 5 minút stáť.
-Tvarovanie: Lyžicou klaď na plech s papierom kopčeky a mokrými prstami ich stlač na hrúbku 1 cm. Pečením sa neroztečú.
+Tvarovanie: Lyžicou klaď na plech s papierom kopčeky a mokrými prstami ich stlač na hrúbku 1 cm. Pečením sa neroztečú. Spolu ich má byť {#}, na jeden kus daj asi {#g} zmesi.
 Pečenie: Peč 15 až 18 minút, kým okraje nie sú zlaté.
 Chladnutie: Nechaj ich na plechu 10 minút, horúce sú mäkké a lámu sa.
 !Cesto je riedke? Banány boli veľké, pridaj vločky.
@@ -1000,7 +1000,7 @@ Podávanie: Podávaj teplé alebo studené s jogurtom ({jogurt}).
 @rura
 Mokré: Vajcia ({vajcia}) vyšľahaj s olejom ({olej}), jogurtom ({jogurt}) a cukrom ({cukor}). Mrkvu ({mrkva}) nastrúhaj najemno a vmiešaj.
 Suché: Múku ({muka}), vločky ({vlocky}), 1 ČL kypriaceho prášku a 1 ČL škorice zmiešaj zvlášť, prisyp a len krátko premiešaj.
-Do formy: Košíčky napln do dvoch tretín.
+Do formy: Košíčky napln do dvoch tretín. Vyjde z toho {#} muffinov, v jednom je asi {#g} zmesi.
 Pečenie: Peč 20 až 22 minút. Špajdľa zo stredu má vyjsť suchá.
 !Dlhým miešaním muffiny stvrdnú, hrudky v ceste nevadia.
 #syr-hrozno|nôž a doska
@@ -1019,7 +1019,7 @@ Podávanie: Posyp nasekanými orechmi ({orechy}) a škoricou. Dieťaťu jablko n
 Cuketa: Cuketu ({cuketa}) nastrúhaj nahrubo a po hrstiach silno vyžmýkaj nad drezom.
 Zmes: Zmiešaj ju s vajcami ({vajcia}), jogurtom ({jogurt}), olejom ({olej}) a strúhaným syrom ({syr}).
 Múka: Múku ({muka}) zmiešaj s 1 ČL kypriaceho prášku a pol ČL oregana, prisyp a krátko premiešaj.
-Pečenie: Rozdeľ do vymastenej formy do troch štvrtín a peč 22 až 25 minút dozlatista. Špajdľa má vyjsť suchá.
+Pečenie: Rozdeľ do vymastenej formy do troch štvrtín a peč 22 až 25 minút dozlatista. Špajdľa má vyjsť suchá. Vyjde z toho {#} muffinov, v jednom je asi {#g} zmesi.
 !Syr je slaný, soľ do cesta nedávaj.
 #hummus-mrkva|mixér alebo tyčový mixér, sitko, škrabka, nôž a doska
 @konz cicer
@@ -1031,7 +1031,7 @@ Podávanie: Ochutnaj, podľa potreby pridaj citrón a podávaj s mrkvou a chlebo
 #gulky-vlocky|mixér, miska, sitko
 Hrozienka: Hrozienka ({hrozienka}) zalej horúcou vodou, po 10 minútach sceď. Mäkké zmes zlepia a osladia.
 Mixovanie: Rozmixuj ich s vločkami ({vlocky}), arašidovým maslom ({arasidove}), kakaom ({kakao}), mliekom ({mlieko}) a štipkou škorice na lepivú hmotu.
-Tvarovanie: Mokrými rukami vytvaruj guľky veľké ako vlašský orech.
+Tvarovanie: Mokrými rukami vytvaruj guľky veľké ako vlašský orech. Spolu ich má byť {#}, na jeden kus daj asi {#g} zmesi.
 Chladenie: Daj ich aspoň na 15 minút do chladničky, stuhnú.
 !Rozpadá sa hmota? Pridaj lyžičku mlieka. Lepí sa? Pridaj vločky.
 #hruska-tvaroh|miska, nôž a doska
@@ -1100,7 +1100,9 @@ export const detailIds = () => { if (!all) load(); return [...all.keys()]; };
 export function detail(rec, { text, water, ctx = {} }) {
   if (!all) load();
   const d = all.get(rec.id); if (!d) return null;
-  const grams = new Map(rec.ing), fill = s => s.replace(/\{(~?)(\w+)(?:([:*])([\d.]+))?\}/g, (_, w, id, op, n) => {
+  // {#}: how many pieces to shape, {#g}: grams for one; the sentence is left out when it is not known
+  const many = s => ctx.pieces ? s.replace('{#}', ctx.pieces.n).replace('{#g}', ctx.pieces.each) : s.replace(/ [^.]*\{#\}[^.]*\./g, '');
+  const grams = new Map(rec.ing), fill = s => many(s).replace(/\{(~?)(\w+)(?:([:*])([\d.]+))?\}/g, (_, w, id, op, n) => {
     if (!grams.has(id)) throw new Error(`${rec.id}: {${id}}`);
     return w ? water(id, +n) : text(id, n ? +n : 1);
   });

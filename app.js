@@ -5,19 +5,20 @@ import { detail } from './details.js';
 import * as A from './appliances.js';
 import { photoOf, LICENCE } from './photos.js';
 import { SIZES, readSizes } from './boxes.js';
+import { about, plateText } from './portions.js';
 import { ROWS, daily } from './nutrients.js';
 import { CHECKED, cost, priceOf, readEuro, total } from './prices.js';
 import * as P from './plan.js';
 import { access, dayMap, news, readKey, send, tryKey } from './push.js';
 
 // Shown in Nastavenia; keep equal to the number in sw.js VERSION.
-const BUILD = 20;
+const BUILD = 21;
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const NF = new Intl.NumberFormat('sk-SK', { maximumFractionDigits: 0 });
 const NF1 = new Intl.NumberFormat('sk-SK', { maximumFractionDigits: 1 });
-const n0 = v => NF.format(Math.round(v)), n10 = v => NF.format(Math.round(v / 10) * 10);
+const NFK = new Intl.NumberFormat('sk-SK', { maximumFractionDigits: 2 }), n2 = v => NFK.format(v), n0 = v => NF.format(Math.round(v)), n10 = v => NF.format(Math.round(v / 10) * 10);
 const NF2 = new Intl.NumberFormat('sk-SK', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const eur = (v, est) => `${est ? 'asi\u00a0' : ''}${NF2.format(v)}\u00a0€`;
 const today = () => P.ymd(new Date());
@@ -112,9 +113,11 @@ function toast(text, btn, fn) {
   $('#toast').hidden = false; tt = setTimeout(() => { $('#toast').hidden = true; }, btn ? 7000 : 3500);
 }
 const dots = (b, d) => { const k = P.diffDays(b.start, d); return `<span class="dots" aria-hidden="true">${Array.from({ length: b.days }, (_, i) => `<i class="${i <= k ? 'on' : ''}"></i>`).join('')}</span>`; };
-const perLine = sc => sc.per.map(p => `${esc(p.name)} ${n10(p.kcal)}`).join(' · ') + ' kcal';
+// Who gets how much, one line for each person. x: result of P.portions()
+const perLines = (sc, x, id) => `<div class="who" data-act="open" data-id="${id}">${sc.per.map((p, i) => `<p><b>${esc(p.name)}</b><span>${esc(plateText(x, i).replace(/(\d|pol|štvrť|štvrtiny) (?=[\d\p{L}])/gu, '$1\u00a0').replace(/ \/ /g, '\u00a0/\u00a0'))}</span><em>${n10(p.kcal)} kcal</em></p>`).join('')}</div>`;
 const nth = (b, d) => Math.min(Math.max(P.diffDays(b.start, d), 0), b.days - 1);
 const scaleOf = (b, d = b.start) => P.scale(recBy.get(b.r), b.slot, b.days, people(), b.start, nth(b, d));
+const plates = (b, d = b.start) => P.portions(recBy.get(b.r), b.slot, b.days, people(), b.start, nth(b, d));
 const minutes = r => r.total > r.act ? `${r.act} min práce, spolu ${r.total} min` : `${r.total} min`;
 const boxOpts = () => { const x = (S.set && S.set.boxes) || {}; return { sizes: Array.isArray(x.sizes) && x.sizes.length ? x.sizes : SIZES, all: x.all !== false }; };
 const boxText = l => l.map(([size, n]) => `${n}×\u00a0${n0(size)}\u00a0ml`).join(', ');
@@ -154,8 +157,8 @@ function renderDay() {
       if (!b) return `<li class="meal"><button class="mopen" data-act="fill" data-slot="${s.id}" data-day="${day}"><span class="mslot">${s.name}</span><b class="mute">Vybrať jedlo</b></button>${s.id === 'V' && day === t ? '<button class="cook" data-act="quick">Rýchla večera</button>' : ''}</li>`;
       const r = recBy.get(b.r), k = P.diffDays(b.start, day), now = k === 0;
       const st = now ? (b.cooked ? 'Hotové' : r.total > 15 ? 'Variť' : 'Pripraviť') + (b.days > 1 ? ` na ${b.days} ${dni(b.days)}` : b.cooked ? '' : ' len na tento deň') : `${k + 1}. deň z ${b.days}, stačí ${r.side === 'pecivo' || 'DL'.includes(s.id) ? 'vybrať z chladničky' : 'zohriať'}`;
-      return `<li class="meal"><button class="mopen pic" data-act="open" data-id="${b.id}">${thumb(r)}<span class="mslot">${s.name}</span><b>${esc(r.name)}</b><span class="mst ${now && !b.cooked ? 'now' : ''}">${dots(b, day)}${st}</span><span class="mk">${perLine(sc)}</span>${now ? boxLine(b) : ''}</button>
-        ${now && day <= t ? `<button class="cook ${b.cooked ? 'on' : ''}" data-act="cook" data-id="${b.id}" aria-pressed="${!!b.cooked}">${b.cooked ? OK + 'Hotovo' : 'Hotovo'}</button>` : ''}</li>`;
+      return `<li class="meal"><button class="mopen pic" data-act="open" data-id="${b.id}">${thumb(r)}<span class="mslot">${s.name}</span><b>${esc(r.name)}</b><span class="mst ${now && !b.cooked ? 'now' : ''}">${dots(b, day)}${st}</span>${now ? boxLine(b) : ''}</button>
+        ${now && day <= t ? `<button class="cook ${b.cooked ? 'on' : ''}" data-act="cook" data-id="${b.id}" aria-pressed="${!!b.cooked}">${b.cooked ? OK + 'Hotovo' : 'Hotovo'}</button>` : ''}${perLines(sc, plates(b, day), b.id)}</li>`;
     }).join('')}${xrows}</ul>${more}` +
     (eve ? `<div class="note"><p><b>Dnes večer priprav raňajky na zajtra:</b> ${esc(recBy.get(eve.r).name)}</p><button class="lnk" data-act="open" data-id="${eve.id}">Otvoriť recept</button></div>` : '');
 }
@@ -177,10 +180,10 @@ function recipeNutr(sc) {
 // The detailed steps for a beginner. What was left open stays open in the next recipe too.
 let detOpen = (() => { try { return localStorage.getItem('jedlo_podrobne') === '1'; } catch { return false; } })();
 const few = (id, g) => { const t = P.amount(id, g), spoons = id === 'olej' && t.match(/\((.+ PL)\)/); return spoons ? spoons[1] : t.replace(/ \(.*/, ''); }; // "3 ks (240 g)" → "3 ks"
-function stepsOf(r, ing, rice) {
+function stepsOf(r, ing, rice, made) {
   const grams = new Map(ing), mark = t => `\u0001${t}\u0002`;
   return detail(r, { text: (id, share) => mark(few(id, share === 1 ? grams.get(id) : P.roundG(id, grams.get(id) * share))), water: (id, n) => mark(few('voda', P.roundG('voda', grams.get(id) * n))),
-    ctx: rice ? { daily: mark(few('ryza', rice)), dailyWater: mark(few('voda', P.roundG('voda', rice * 2))) } : {} });
+    ctx: { ...(made ? { pieces: { n: mark(n0(made.n)), each: mark(`${n0(about(made.each))} g`) } } : {}), ...(rice ? { daily: mark(few('ryza', rice)), dailyWater: mark(few('voda', P.roundG('voda', rice * 2))) } : {}) } });
 }
 const SETS = /stup(?:ni|eň|ňa) \d+(?: (?:až|alebo) \d+)?|\bBoil\b|\d+ (?:°C|W)(?![a-z])|výšku \d/g; // what is set on an appliance stands out
 function recipeDetail(d, slot, days) {
@@ -381,12 +384,14 @@ function renderRecipe() {
   const b = cur.bid && S.plan.find(x => x.id === cur.bid), r = recBy.get(b ? b.r : cur.rid);
   if (!r || (cur.bid && !b)) { if ($('#rdlg').open) $('#rdlg').close(); return; }
   const slot = b ? b.slot : cur.slot || r.slots[0], days = b ? b.days : cur.days || Math.min(2, r.keep), at = b && P.addDays(b.start, nth(b, cur.day || b.start)), sc = b ? scaleOf(b, at) : P.scale(r, slot, days, people());
-  const uneven = b && Array.from({ length: days }, (_, i) => P.addDays(b.start, i)).some(d => people().some(p => p.cut && p.cut(d, slot) > 0));
+  const px = b ? plates(b, at) : P.portions(r, slot, days, people());
+  const uneven = b && !px.same || b && Array.from({ length: days }, (_, i) => P.addDays(b.start, i)).some(d => people().some(p => p.cut && p.cut(d, slot) > 0));
   const ing = cur.one ? sc.ing.map(([id, g]) => [id, P.roundG(id, g * sc.one)]) : sc.ing, cv = P.cover(ing, foodStock()), miss = new Set(cv.missing.map(x => x[0]));
-  const rice = sc.ing.find(([id]) => id === 'ryza'), steps = stepsOf(r, ing, rice && r.keep === 3 && days > 1 && !cur.one ? P.roundG('ryza', rice[1] * sc.one) : 0);
+  const rice = sc.ing.find(([id]) => id === 'ryza'), steps = stepsOf(r, ing, rice && r.keep === 3 && days > 1 && !cur.one ? P.roundG('ryza', rice[1] * sc.one) : 0, px.made[0] && { n: cur.one ? px.made[0].day : px.made[0].all, each: px.made[0].each });
   $('#rbody').innerHTML = `<div class="shead"><h2 id="rname">${esc(r.name)}</h2><button class="x" data-act="close" aria-label="Zavrieť">${X}</button></div>
     ${photo(r)}<p class="meta">${minutes(r)}, ${keeps(r)}${b ? `<br>${P.slotOf(slot).name}, ${dayText(b.start)}${b.days > 1 ? ` a ešte ${b.days - 1} ${dni(b.days - 1)}` : ''}` : ''}</p>
-    <table class="port"><thead><tr><th>${!uneven ? 'Porcia na deň' : at === today() ? 'Porcia dnes' : `Porcia ${WS[P.toDate(at).getDay()]} ${P.toDate(at).getDate()}.`}</th><th>kcal</th><th>bielk.</th><th>váha</th><th>podiel</th></tr></thead><tbody>${sc.per.map(p => `<tr><th scope="row">${esc(p.name)}</th><td>${n10(p.kcal)}</td><td>${n0(p.p)} g</td><td>asi ${n10(p.g)} g</td><td>${n0(p.share * 100)} %</td></tr>`).join('')}</tbody></table>
+    <table class="port"><thead><tr><th>${!uneven ? 'Porcia na deň' : at === today() ? 'Porcia dnes' : `Porcia ${WS[P.toDate(at).getDay()]} ${P.toDate(at).getDate()}.`}</th><th>kcal</th><th>bielkoviny</th><th>podiel</th></tr></thead><tbody>${sc.per.map(p => `<tr><th scope="row">${esc(p.name)}</th><td>${n10(p.kcal)}</td><td>${n0(p.p)} g</td><td>${n0(p.share * 100)} %</td></tr>`).join('')}</tbody></table>
+    ${onPlate(px, sc, cur.one || days < 2)}
     ${recipeNutr(sc)}
     <h3 class="sub">Suroviny${days > 1 ? '' : ' na 1 deň'}</h3>
     ${days > 1 ? `<div class="seg" role="radiogroup" aria-label="Množstvo surovín"><input type="radio" name="one" id="one0" ${cur.one ? '' : 'checked'}><label for="one0">Na ${days} ${dni(days)}</label><input type="radio" name="one" id="one1" ${cur.one ? 'checked' : ''}><label for="one1">Na 1 deň</label></div>` : ''}
@@ -407,6 +412,15 @@ function renderRecipe() {
       : `<button class="pri" data-act="place" data-r="${r.id}">Zaradiť do plánu</button>`}
       ${r.own ? `<button class="lnk" data-act="own" data-r="${r.id}">Upraviť recept</button>` : ''}
       <button class="lnk" data-act="ban" data-r="${r.id}">${banned().includes(r.id) ? 'Znova navrhovať' : 'Tento recept nenavrhovať'}</button></div>`;
+}
+// What to put on each plate: a row for every part of the meal, a column for every person.
+function onPlate(x, sc, oneDay) {
+  const cell = (r, i) => { const a = r.n && (r.n[i] ? `<b>${n2(r.n[i])} ks</b>` : '–'), g = r.of ? '' : `${n0(about(r.g[i]))} g`, ml = r.ml ? `${n0(about(r.ml[i]))} ml` : ''; return a ? a + (g && r.n[i] ? `<small>${g}</small>` : '') : `<b>${g}</b>${ml ? `<small>${ml}</small>` : ''}`; };
+  const sum = x.rows.filter(r => !r.of), made = x.made.map(m => `${m.label}: spolu ich sprav <b>${oneDay ? m.day : m.all}</b>${m.each ? `, na jeden kus asi ${n0(about(m.each))} g zmesi` : ''}.`);
+  const note = [x.rows.some(r => r.ml) ? 'Mililitre odmeriaš hrnčekom alebo naberačkou.' : '', x.rows.some(r => r.ids[0] === 'chlieb' && r.ids.length === 1) ? 'Krajec chleba je tenký, asi 25 g.' : ''].filter(Boolean).join(' ');
+  return `<h3 class="sub">Na tanier</h3><table class="port plt"><thead><tr><th></th>${sc.per.map(p => `<th>${esc(p.name)}</th>`).join('')}</tr></thead>
+    <tbody>${x.rows.map(r => `<tr${r.of ? ' class="of"' : ''}><th scope="row">${esc(r.label)}</th>${sc.per.map((_, i) => `<td>${cell(r, i)}</td>`).join('')}</tr>`).join('')}${sum.length > 1 ? `<tr class="all"><th scope="row">Spolu</th>${sc.per.map((_, i) => `<td><b>${n0(about(sum.reduce((a, r) => a + r.g[i], 0)))} g</b></td>`).join('')}</tr>` : ''}</tbody></table>
+    ${made.length ? `<p class="made">${made.join('<br>')}</p>` : ''}<p class="hint">Váha hotového jedla, všetko je približne.${note ? ' ' + note : ''}</p>`;
 }
 function photo(r) {
   const f = photoOf(r.id); if (!f) return '';
