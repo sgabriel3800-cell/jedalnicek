@@ -86,7 +86,7 @@ struhanka|Strúhanka|trv|370 12 72 4|1||struhank
 cervenasosovica|Červená šošovica|trv|345 24 57 1.8|2.4||cerven sosovic
 sosovica|Šošovica|trv|335 24 54 1.5|2.3||sosovic, hned sosovic, zelen sosovic
 cicer|Cícer v konzerve|trv|130 7.5 18 2.5|1|konzerva 240|cicer
-fazula|Fazuľa v konzerve|trv|98 8 12 0.7|1|konzerva 240|fazul, cerven fazul, biel fazul
+fazula|Fazuľa v konzerve|trv|98 8 12 0.7|1|konzerva 240|fazul, cerven fazul, biel fazul, borlotti
 kukurica|Kukurica v konzerve|trv|85 2.8 16 1.2|1|konzerva 285|kukuric
 paradajkykonz|Krájané paradajky v konzerve|trv|24 1.2 4 0.2|.85|konzerva 400|paradajk v konzerv, paradajk konzerv, konzerv paradajk, krajan paradajk, drven paradajk, lupan paradajk
 passata|Paradajková passata|trv|20 1.3 3 0.5|.85||passat, pasat, paradajk pyre
