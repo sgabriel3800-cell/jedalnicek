@@ -12,7 +12,7 @@ import * as P from './plan.js';
 import { access, dayMap, news, readKey, send, tryKey } from './push.js';
 
 // Shown in Nastavenia; keep equal to the number in sw.js VERSION.
-const BUILD = 21;
+const BUILD = 22;
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -568,16 +568,17 @@ $('#zdel').onclick = () => {
 };
 
 /* ---------- Nákup ---------- */
-let buyNow = new Map();
+let buyNow = new Map(), nday = ''; // nday: the day of cooking to shop for, '' = the nearest one
 const freshCart = x => x && Date.now() - (x.at || 0) < 3 * 864e5;
 function renderShop() {
   const box = $('#nlist');
   if (!isSet()) { box.innerHTML = got.set ? needSetup() : loading(); return; }
   if (!got.plan || !got.stock || !got.cart) { box.innerHTML = loading(); return; }
-  const t = today(), sh = P.shopping({ batches: S.plan, recipes: recs, people: people(), stock: foodStock(), from: t, to: $('#nk3').checked ? P.addDays(t, 2) : '' });
+  const t = today(), q = { batches: S.plan, recipes: recs, people: people(), stock: foodStock(), from: t }, one = $('#nk1').checked, cd = one ? P.cookDays(q) : [], at = Math.max(0, cd.findIndex(x => x[0] === nday));
+  const sh = one && cd.length ? P.shoppingOn(cd[at][0], q) : P.shopping({ ...q, to: one ? t : $('#nk3').checked ? P.addDays(t, 2) : '' });
   buyNow = new Map(sh.buy.map(x => [x.id, x.g]));
   const own = [...S.cart].filter(([, x]) => x.name && !x.done).sort((a, b) => (a[1].at || 0) - (b[1].at || 0));
-  const done = [...S.cart].filter(([id, x]) => x.name ? x.done : isFood(id) && x.g > 0 && freshCart(x));
+  const done = [...S.cart].filter(([id, x]) => x.name ? x.done : isFood(id) && x.g > 0 && freshCart(x)).filter(([, x]) => !one || x.name || P.ymd(new Date(x.at)) === t); // for one day only what was bought today
   const row = (act, id, name, v, small, on) => `<li><button class="row ${on ? 'on' : ''}" role="checkbox" aria-checked="${!!on}" data-act="${act}" data-id="${id}"><span class="ck">${OK}</span><span class="t">${name}${small ? `<small>${esc(small)}</small>` : ''}</span><span class="v">${v}</span></button></li>`, price = (id, g) => `<small>${priceTag(id, g)}</small>`;
   const use = u => u.length > 1 ? `${u[0]} a ešte ${u.length - 1} ${u.length === 2 ? 'jedlo' : u.length < 6 ? 'jedlá' : 'jedál'}` : u[0];
   let h = DEPTS.map(([d, n]) => {
@@ -586,7 +587,7 @@ function renderShop() {
   }).join('');
   if (sh.buy.length) h += '<p class="hint" style="padding-top:12px">Výrobky a balenia sú z Kauflandu. Kde značka chýba, vezmi ktorúkoľvek.</p>';
   if (own.length) h += `<h2 class="sub">Ostatné</h2><ul class="rows">${own.map(([id, x]) => row('xbuy', id, esc(x.name), x.price > 0 ? eur(x.price) : '', '')).join('')}</ul>`;
-  if (!sh.buy.length) h = `<div class="empty"><b>${S.plan.some(b => !b.cooked && b.start >= t) ? 'Na tieto jedlá máte všetko doma' : 'Zatiaľ nie je čo nakúpiť'}</b>${S.plan.some(b => !b.cooked && b.start >= t) ? '' : '<p>Nákup sa vytvorí sám z jedálnička.</p><button class="pri" data-act="gen">Navrhnúť jedálniček</button>'}</div>` + h;
+  if (!sh.buy.length) h = `<div class="empty"><b>${S.plan.some(b => !b.cooked && b.start >= t) ? one ? 'Na toto varenie máte všetko doma' : 'Na tieto jedlá máte všetko doma' : 'Zatiaľ nie je čo nakúpiť'}</b>${S.plan.some(b => !b.cooked && b.start >= t) ? '' : '<p>Nákup sa vytvorí sám z jedálnička.</p><button class="pri" data-act="gen">Navrhnúť jedálniček</button>'}</div>` + h;
   if (sh.assumed.length) h += `<details><summary>Rátam, že toho máte dosť (${sh.assumed.length})</summary><p>${esc(listText(sh.assumed, 99))}</p></details>`;
   if (sh.spice.length) h += `<details><summary>Korenie a dochutenie</summary><p>Skontroluj, či máte: ${esc(sh.spice.join(', '))}.</p></details>`;
   if (done.length) h += `<h2 class="sub">Kúpené</h2><ul class="rows">${done.map(([id, x]) => row(x.name ? 'xback' : 'back', id, x.name ? esc(x.name) : product(id), x.name ? (x.price > 0 ? eur(x.price) : '') : P.packText(id, x.g) + price(id, x.g), '', true)).join('')}</ul><button class="lnk" data-act="sweep">Vyčistiť kúpené</button>`;
@@ -594,13 +595,20 @@ function renderShop() {
   const own2 = l => l.reduce((a, [, x]) => a + (x.price > 0 ? x.price : 0), 0), a = total(sh.buy.map(x => [x.id, x.g]), S.prices), c = total(done.filter(([, x]) => !x.name).map(([id, x]) => [id, x.g]), S.prices);
   const toBuy = a.v + own2(own), inCart = c.v + own2(done.filter(([, x]) => x.name)), est = a.est + c.est, bare = [...own, ...done.filter(([, x]) => x.name)].filter(([, x]) => !(x.price > 0)).length;
   priced = [...sh.buy.map(x => x.id), ...done.filter(([, x]) => !x.name).map(([id]) => id)].filter((id, i, l) => l.indexOf(id) === i);
-  if (toBuy + inCart > 0) h = `<div class="total"><p><span>Celý nákup</span><b>${eur(toBuy + inCart, est)}</b></p>${inCart ? `<p class="part"><span>Už kúpené</span><span>${eur(inCart, c.est)}</span></p><p class="part"><span>Ešte kúpiť</span><span>${eur(toBuy, a.est)}</span></p>` : ''}
+  if (toBuy + inCart > 0) h = `<div class="total"><p><span>${one ? 'Tento nákup' : 'Celý nákup'}</span><b>${eur(toBuy + inCart, est)}</b></p>${inCart ? `<p class="part"><span>Už kúpené</span><span>${eur(inCart, c.est)}</span></p><p class="part"><span>Ešte kúpiť</span><span>${eur(toBuy, a.est)}</span></p>` : ''}
     <p class="hint">Bežné ceny v Kauflande bez zliav (${CHECKED}).${est ? ` Pri cene s „asi“ ide o odhad (${est}), oprav ju podľa bločku.` : ''}${bare ? ' Čo ste dopísali bez ceny, v súčte nie je.' : ''}</p><button class="lnk" data-act="prices">Upraviť ceny</button></div>` + h;
-  const rest = [...P.leftovers({ batches: S.plan.filter(b => b.start >= t), recipes: recs, people: people(), stock: foodStock() }).left.values()].flat().filter(x => !x.next);
+  if (cd.length) h = cookDay(cd, at, sh.before) + h;
+  const rest = one ? [] : [...P.leftovers({ batches: S.plan.filter(b => b.start >= t), recipes: recs, people: people(), stock: foodStock() }).left.values()].flat().filter(x => !x.next);
   if (rest.length) h += `<details><summary>Z balení ostane (${rest.length})</summary><p>Na tieto zvyšky už v pláne nič nie je:</p><ul class="left">${rest.map(x => `<li>${shortName(x.id)} ${P.amount(x.id, x.g)}, minúť do ${shortDay(TILL, x.until)}</li>`).join('')}</ul></details>`;
   const open = [...box.querySelectorAll('details')].map(d => d.open && d.querySelector('summary').textContent.slice(0, 6));
   box.innerHTML = h;
   for (const d of box.querySelectorAll('details')) if (open.includes(d.querySelector('summary').textContent.slice(0, 6))) d.open = true;
+}
+// Which cooking the list is for; the arrows go to the one before and after.
+function cookDay(cd, at, before) {
+  const [d, l] = cd[at], t = today(), go = (i, sign, label) => `<button data-act="nday" data-day="${cd[i] ? cd[i][0] : ''}" aria-label="${label}" ${cd[i] ? '' : 'disabled'}>${sign}</button>`;
+  return `<div class="cday"><div class="cnav">${go(at - 1, '‹', 'Skoršie varenie')}<div><small>${at ? 'Ďalšie varenie' : 'Najbližšie varenie'}</small><b>${d === t ? 'Dnes, ' : d === P.addDays(t, 1) ? 'Zajtra, ' : ''}${dayText(d)}</b></div>${go(at + 1, '›', 'Ďalšie varenie')}</div>
+    <ul>${l.map(b => `<li><button data-act="open" data-id="${b.id}"><span>${P.slotOf(b.slot).name}</span><b>${esc(recBy.get(b.r).name)}</b><em>${b.days > 1 ? `na ${b.days} ${dni(b.days)}` : ''}</em></button></li>`).join('')}</ul>${before ? `<p class="hint">Na skoršie varenie ešte ${before === 1 ? 'treba kúpiť 1 vec, tu nie je' : before < 5 ? `treba kúpiť ${before} veci, tu nie sú` : `treba kúpiť ${before} vecí, tu nie sú`}.</p>` : ''}</div>`;
 }
 /* ---------- prices ---------- */
 let priced = []; // foods in the shopping list
@@ -875,6 +883,7 @@ const ACTS = {
   zmore: () => { zmore = true; renderStock(); },
   zed: el => openStock(el.dataset.id),
   buy: el => buy(el.dataset.id), back: el => unbuy(el.dataset.id),
+  nday: el => { nday = el.dataset.day; renderShop(); },
   xbuy: el => { const x = { ...S.cart.get(el.dataset.id), done: true }; S.cart.set(el.dataset.id, x); put(`${C.cart}/${el.dataset.id}`, x); render(); },
   xback: el => { const x = { ...S.cart.get(el.dataset.id), done: false }; S.cart.set(el.dataset.id, x); put(`${C.cart}/${el.dataset.id}`, x); render(); },
   sweep: () => { for (const [id, x] of [...S.cart]) if (!x.name || x.done) { S.cart.delete(id); drop(`${C.cart}/${id}`); } render(); },
@@ -893,7 +902,9 @@ $('#dnow').onclick = () => { day = today(); renderDay(); };
 $('#wprev').onclick = () => { wstart = P.addDays(wstart, -7); renderPlan(); };
 $('#wnext').onclick = () => { wstart = P.addDays(wstart, 7); renderPlan(); };
 for (const id of ['wkM', 'wkS']) $('#' + id).onchange = () => { snacks = $('#wkS').checked; renderPlan(); };
-for (const id of ['nk3', 'nkA']) $('#' + id).onchange = renderShop;
+// This phone remembers for how long it shops, the app may be closed on the way to the shop.
+try { const id = localStorage.getItem('jedlo_nakup'); if (['nk1', 'nk3', 'nkA'].includes(id)) $('#' + id).checked = true; } catch { /* the whole plan */ }
+for (const id of ['nk1', 'nk3', 'nkA']) $('#' + id).onchange = () => { nday = ''; try { localStorage.setItem('jedlo_nakup', id); } catch { /* not remembered */ } renderShop(); };
 for (const el of $$('input[name=rk]')) el.onchange = () => { $('#rq').value = ''; renderRecipes(); };
 
 /* ---------- screens ---------- */

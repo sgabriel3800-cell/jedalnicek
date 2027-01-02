@@ -450,6 +450,24 @@ test('inserting a meal makes room', () => {
   assert.equal(line, 'aaxxbb');
 });
 
+test('shopping for one day: only the nearest cooking, food at home is kept for the earlier one', () => {
+  const b = (id, slot, start, r, x = {}) => ({ id, slot, start, days: 2, r, ...x }), batches = [b('c', 'V', '2027-01-06', 'kari-cicer'), b('a', 'O', '2027-01-04', 'gulas'), b('d', 'R', '2027-01-04', 'ovsena-noc', { cooked: true }), b('e', 'V', '2027-01-04', 'dal'), b('z', 'O', '2027-01-02', 'gulas')];
+  const q = { batches, recipes: RECIPES, people, from: '2027-01-04', stock: new Map() }, days = P.cookDays(q);
+  assert.deepEqual(days.map(([d, l]) => [d, l.map(x => x.id).sort().join('')]), [['2027-01-04', 'ae'], ['2027-01-06', 'c']]);
+  const g = l => new Map(l.map(x => [x.id, x.g])), now = P.shoppingOn('2027-01-04', q), next = P.shoppingOn('2027-01-06', q), all = P.shopping(q);
+  assert.deepEqual(now.buy, P.shopping({ ...q, to: '2027-01-04' }).buy); assert.equal(now.before, 0); assert.equal(next.before, now.buy.length);
+  assert.ok(g(now.buy).has('hovadzie') && !g(now.buy).has('kurprsia') && g(next.buy).has('kurprsia') && !g(next.buy).has('hovadzie'));
+  assert.ok(next.buy.every(x => x.use.length === 1 && /kari/.test(x.use[0]))); // nothing about the other days
+  // Both days together are the whole shopping.
+  const a = g(now.buy), c = g(next.buy); for (const x of all.buy) assert.ok(Math.abs((a.get(x.id) || 0) + (c.get(x.id) || 0) - x.g) < 0.5, x.id);
+  // Onions at home are for Monday, so Wednesday still asks for its own; after Monday is cooked nothing of it is left on the list.
+  const need = P.scale(byId.get('gulas'), 'O', 2, people, '2027-01-04').ing.find(x => x[0] === 'cibula')[1] + P.scale(byId.get('dal'), 'V', 2, people, '2027-01-04').ing.find(x => x[0] === 'cibula')[1];
+  const s = { ...q, stock: new Map([['cibula', { g: need }], ['olej', { g: null }]]) };
+  assert.ok(!g(P.shoppingOn('2027-01-04', s).buy).has('cibula') && g(P.shoppingOn('2027-01-06', s).buy).has('cibula')); assert.deepEqual(P.shoppingOn('2027-01-06', s).assumed, ['olej']);
+  const bought = { ...q, stock: new Map(now.buy.map(x => [x.id, { g: x.g }])) }; assert.deepEqual(P.shoppingOn('2027-01-04', bought).buy, []); assert.equal(P.shoppingOn('2027-01-06', bought).before, 0);
+  assert.deepEqual(P.cookDays({ ...q, batches: [] }), []);
+});
+
 test('shopping: needs less what is at home, in packs', () => {
   const batches = [{ id: 'x', slot: 'V', start: from, days: 3, r: 'dal' }, { id: 'y', slot: 'O', start: from, days: 3, r: 'gulas', cooked: true }];
   const s = P.shopping({ batches, recipes: RECIPES, people, from, stock: new Map([['ryza', { g: 5000 }], ['olej', { g: null }]]) });

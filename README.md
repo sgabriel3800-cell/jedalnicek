@@ -29,6 +29,7 @@ Appka do telefónu pre rodinu: navrhuje celodenný jedálniček pre dvoch dospel
 - **Polievky:** v každom týždni (pondelok až nedeľa) sa navrhnú dve varenia polievky, nikdy nie dve polievky na ten istý deň.
 - **Krabičky:** pri každom jedle na viac dní je napísané, koľko krabičiek a akého objemu treba pre koho, v Pláne aj to, koľko ich treba naraz. Objemy, ktoré máte doma, sa zadajú v Nastaveniach.
 - **Hlásenia:** keď niekto zmení jedálniček alebo navrhne nový, druhému telefónu príde hlásenie, v ktorom je napísané, ktoré jedlo sa zmenilo a za čo, alebo jedlá z nového jedálnička. Zmeny urobené krátko po sebe prídu ako jedno, vrátená zmena sa nehlási. Zapína sa v Nastaveniach na každom telefóne zvlášť, na iPhone len v appke pridanej na plochu (iOS 16.4 a novší).
+- **Nákup na deň, na 3 dni alebo na celý plán:** na deň ukáže len to, čo treba kúpiť na najbližšie varenie, a čo sa vtedy varí. Šípkami sa prejde na ďalšie varenie.
 - **Nákup** ukazuje konkrétne výrobky a balenia z Kauflandu Slovensko, značka je len pri tých, ktoré sa podarilo overiť.
 - **Hotovo** odráta suroviny zo zásob, odškrtnutie v nákupe ich do zásob pridá.
 - Recepty sú vlastné, písané pre túto appku, bez tuniaka a rybích konzerv. Ďalšie sa pridávajú cez **Recepty → Pridať vlastný**.

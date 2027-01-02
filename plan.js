@@ -497,6 +497,20 @@ export function shopping({ batches, recipes, people, stock, from, to }) {
   }
   return { buy, assumed, spice: [...spice].sort((a, b) => a.localeCompare(b, 'sk')) };
 }
+// Days on which something is still to be cooked, from day `from` on: [[day, [batches]]].
+export function cookDays({ batches, recipes, from }) {
+  const ids = new Set(recipes.map(r => r.id)), m = new Map();
+  for (const b of batches.filter(b => !b.cooked && b.start >= from && ids.has(b.r)).sort(order)) m.set(b.start, [...(m.get(b.start) || []), b]);
+  return [...m];
+}
+// Only what the cooking on one day needs. What is at home is first kept for the cookings before it, and what they still have to buy is taken as bought;
+// before: how many things that is.
+export function shoppingOn(day, q) {
+  const earlier = shopping({ ...q, to: addDays(day, -1) }).buy, had = new Map(earlier.map(x => [x.id, x.g])), { assumed, spice, buy } = shopping({ ...q, from: day, to: day, stock: new Map([...q.stock].map(([id, s]) => [id, s.g === null ? s : { ...s, g: 0 }])) });
+  const use = new Map(buy.map(x => [x.id, x.use]));
+  const all = shopping({ ...q, to: day }).buy.map(x => ({ ...x, g: x.g - (had.get(x.id) || 0) })).filter(x => x.g > 0.5 && use.has(x.id));
+  return { buy: all.map(x => ({ ...x, use: use.get(x.id) })), assumed, spice, before: earlier.length };
+}
 // Rounded up to what can be bought; another pack is not worth it for less than a tenth of it, except for eggs.
 export function packed(id, g) {
   const o = FOODS.get(id), up = (n, off = 0.02) => Math.max(1, Math.ceil(g / n - off)) * n;
