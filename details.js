@@ -787,7 +787,7 @@ Miešanie: Smotanový syr ({cerstvysyr}) vymiešaj s jogurtom ({jogurt}), pridaj
 Podávanie: Natri na chlieb ({chlieb}) a podávaj s uhorkou ({uhorka}).
 !Nesoľ, šunka je slaná. Dieťaťu horčicu vynechaj.
 #bryndzova-natierka|miska, vidlička, nôž a doska
-Maslo: Maslo ({maslo}) vyber z chladničky pol hodiny vopred, tvrdé sa nedá vymiešať.
+Maslo: Maslo ({maslo}) vyber z chladničky a nakrájaj na kúsky, za 10 minút zmäkne. Tvrdé sa nedá vymiešať.
 Miešanie: Maslo roztlač vidličkou s bryndzou ({bryndza}), pridaj tvaroh ({tvaroh}) a vymiešaj dohladka.
 Ochutenie: Pridaj veľmi nadrobno nakrájanú cibuľu ({cibula}), 1 ČL sladkej papriky, štipku rasce a pažítku.
 Podávanie: Natri na chlieb ({chlieb}) a podávaj s paprikou ({paprika}) na pásiky.

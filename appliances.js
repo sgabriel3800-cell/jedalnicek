@@ -75,6 +75,8 @@ hraskova|Krutóny: 180 °C, asi 5 minút, raz potras
 cesnakova|Krutóny: 180 °C, asi 5 minút, raz potras
 `);
 
+export const fryOf = id => FRY.has(id) ? FRY.get(id)[0] : '';
+
 // Warming up one portion on the next days. What is not here and is a lunch or a dinner for more days goes on 750 W.
 const set = s => new Set(s.trim().split(/\s+/));
 const GENTLE = set('kura-zapekane musaka losos-plech ryba-rajcina losos-cestoviny treska-karfiol gnocchi-spenat gnocchi-hrasok francuzske frittata leco sakshuka ryzovy-nakyp krupicovy-nakyp pecena-kasa vajecne-muffiny syr-omeleta pohanka-huby losos-kuskus');

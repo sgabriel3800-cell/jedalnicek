@@ -12,6 +12,7 @@ import { PRICES, cost, readEuro, total } from '../prices.js';
 import * as P from '../plan.js';
 import { MORE, ROWS, daily } from '../nutrients.js';
 import { photoIds, photoOf } from '../photos.js';
+import * as Work from '../work.js';
 import { BREAD, dough } from '../bread.js';
 import { readFileSync, readdirSync } from 'node:fs';
 import { access, dayMap, news, readKey, send, tryKey } from '../push.js';
@@ -685,4 +686,51 @@ test('photos: every recipe has its own, with an author and both sizes', () => {
   assert.deepEqual(names(''), used); assert.deepEqual(names('s/'), used);
   for (const id of photoIds()) { const f = photoOf(id); assert.ok(f.by.trim(), id); assert.match(f.page, /^https:\/\/www\.flickr\.com\/photos\/[^/]+\/\d+$/, id); }
   assert.equal(photoOf('own1'), null);
+});
+
+/* ---------- several meals at once ---------- */
+const toCook = (id, over = {}) => { const r = [...RECIPES, BREAD].find(x => x.id === id); return { rec: r, steps: detail(r, { text: i => i, water: () => 'voda', ctx: {} }).steps, k: 1.9, now: r.keep === 1, box: r.keep > 1 ? 'Do krabičiek.' : '', fry: 'Fritéza.', pieces: 18, ...over }; };
+test('cooking at once: every recipe has its times and they agree with the recipe', () => {
+  assert.deepEqual(Work.workIds().sort(), [...RECIPES, BREAD].map(r => r.id).sort());
+  for (const r of [...RECIPES, BREAD]) {
+    const m = toCook(r.id, { k: 1, now: true, box: '' }), l = Work.tasks(m), end = [];
+    assert.equal(Work.workOf(r.id).length, m.steps.length, `${r.id}: one entry for each step`);
+    l.forEach((x, i) => { assert.ok(x.t && x.x && x.a >= 1, `${r.id}: ${x.t}`); assert.ok(x.pre.every(([p]) => p < i), r.id); end[i] = Math.max(0, ...x.pre.map(([p]) => end[p])) + x.a + x.w; });
+    const work = l.reduce((a, x) => a + x.a, 0), long = Math.max(...end);
+    assert.ok(Math.abs(work - r.act) <= 11, `${r.id}: work ${work}, the recipe says ${r.act}`);
+    assert.ok(long >= r.total * 0.6 - 3 && long <= r.total * 1.5 + 25 + (r.id === 'cviklova-babovka' ? 30 : 0), `${r.id}: ${long} min, the recipe says ${r.total}`);
+    assert.equal(l.some(x => x.on === 'o'), A.OVEN.has(r.id), `${r.id}: oven`);
+    if (A.OVEN.has(r.id)) assert.ok(l.some(x => x.out), `${r.id}: out of the oven`);
+  }
+});
+test('cooking at once: hands, zones and the oven are enough, nothing starts too soon', () => {
+  const all = [...RECIPES, BREAD]; let s = 3; const rnd = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648;
+  for (let q = 0; q < 60; q++) {
+    const ms = Array.from({ length: 2 + q % 4 }, () => toCook(all[Math.floor(rnd() * all.length)].id, { k: 0.7 + rnd() * 1.6 })), cooks = 1 + q % 2, p = Work.schedule(ms, { cooks, tries: 80 }), name = ms.map(m => m.rec.id).join(' + ');
+    assert.ok(p.end <= p.apart, `${name}: ${p.end} min, one by one ${p.apart}`);
+    const hands = [[], []], hob = [], oven = [];
+    p.items.forEach((x, i) => {
+      for (let t = x.s; t < x.s + x.a; t++) { assert.ok(!hands[x.who][t], `${name}: two things at once in minute ${t}`); hands[x.who][t] = 1; }
+      assert.ok(x.who < cooks); if (x.on === 'h') for (let t = x.s; t < x.s + x.a + x.w; t++) hob[t] = (hob[t] || 0) + 1;
+      if (x.on === 'o') for (let t = x.s; t < x.s + x.a + x.w; t++) (oven[t] = oven[t] || new Set()).add(x.m);
+      for (const [j, wait] of x.pre) { assert.ok(j < i || p.items[j].s === x.s, name); assert.ok(x.s >= p.items[j].s + wait, `${name}: ${x.t} before ${p.items[j].t} is ready`); }
+    });
+    assert.ok(hob.every(n => !(n > Work.HOB)), `${name}: zones`);
+    for (const o of oven) if (o) { assert.ok(o.size <= 2, name); const t = [...o].map(m => A.OVEN.get(ms[m].rec.id).t); assert.ok(Math.max(...t) - Math.min(...t) <= 10, `${name}: temperatures ${t}`); }
+    if (oven.length) assert.ok(p.items.some(x => x.heat), `${name}: the oven is switched on`);
+  }
+});
+test('cooking at once: the same choice gives the same plan, two people are quicker', () => {
+  const ms = ['kari-cicer', 'bolonske', 'mrkvove-muffiny'].map(id => toCook(id)), a = Work.schedule(ms), b = Work.schedule(ms, { cooks: 2 });
+  assert.deepEqual(a, Work.schedule(ms)); assert.ok(a.end < a.apart * 0.8, `${a.end} of ${a.apart}`); assert.ok(b.end < a.end); assert.deepEqual(JSON.parse(JSON.stringify(a)), a, 'can be kept in the phone');
+});
+test('cooking at once: the clock follows what is done, food on the heat goes first', () => {
+  const { items, end } = Work.schedule(['kari-cicer', 'fazulova', 'mrkvove-muffiny'].map(id => toCook(id))), plan = items.map(x => x.s), last = s => Math.max(...s.map((t, i) => t + items[i].a + items[i].w));
+  assert.deepEqual(Work.retime(items, {}, 0), plan); assert.equal(last(plan), end);
+  const on = {}; items.forEach((x, i) => { assert.equal(Work.current(items, on, 1, x.s)[0], i, `step ${i} is on turn`); on[i] = x.s + x.a; assert.deepEqual(Work.retime(items, on, on[i]), plan); }); // everything on time
+  assert.deepEqual(Work.current(items, on, 1, end), []);
+  const late = Work.retime(items, { 0: items[0].a + 15 }, items[0].a + 15); assert.ok(last(late) > end && last(late) <= end + 15, 'a delay moves the end');
+  const out = items.findIndex(x => x.out), bake = items[out].pre[0][0], before = Object.fromEntries(items.slice(0, bake + 1).map((x, i) => [i, x.s + x.a])), burn = items[bake].s + items[bake].a + items[bake].w + 5;
+  const hot = Work.urgent(items, before, burn); assert.ok(hot.includes(out), 'out of the oven before anything else'); assert.equal(Work.current(items, before, 1, burn)[0], hot[0]); assert.ok(Work.retime(items, before, burn)[out] < burn + 5);
+  assert.ok(Work.running(items, before, burn).some(x => x.i === bake && x.until < burn));
 });
